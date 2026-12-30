@@ -7,6 +7,7 @@ const feedback = document.getElementById("feedback");
 const submitButton = document.getElementById("submitButton");
 
 let selectedService = null;
+
 document.getElementById("freeButton").addEventListener("click", () => openService("free"));
 document.getElementById("paidButton").addEventListener("click", () => openService("paid"));
 
@@ -31,24 +32,48 @@ function openService(service) {
   panel.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-form.addEventListener("submit", function (event) {
+form.addEventListener("submit", async function (event) {
   event.preventDefault();
 
   const id = playerId.value.trim();
 
-  if (!/^\d+$/.test(id)) {
+  if (!/^[0-9]{5,20}$/.test(id)) {
     feedback.textContent = "Digite um ID válido, usando apenas números.";
     return;
   }
 
   if (selectedService === "paid") {
-    feedback.textContent =
-      "Os pacotes premium ainda estão sendo configurados.";
+    feedback.textContent = "Os pacotes premium ainda estão sendo configurados.";
     return;
   }
 
-  if (selectedService === "free") {
-    feedback.textContent =
-      "O sistema de envio está em configuração. Nenhum like foi enviado ainda.";
+  if (selectedService !== "free") return;
+
+  submitButton.disabled = true;
+  submitButton.textContent = "ENVIANDO...";
+  feedback.textContent = "";
+
+  try {
+    const response = await fetch("/api/free-requests", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ playerId: id })
+    });
+
+    const result = await response.json();
+
+    feedback.textContent = result.message ||
+      "Não foi possível processar sua solicitação.";
+
+    feedback.style.color = result.success ? "#20e58a" : "#f5c66c";
+
+  } catch (error) {
+    feedback.textContent = "Erro de conexão. Tente novamente.";
+    feedback.style.color = "#f5c66c";
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = "SOLICITAR LIKES";
   }
 });
