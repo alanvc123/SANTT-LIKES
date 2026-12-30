@@ -7,6 +7,8 @@ const feedback = document.getElementById("feedback");
 const submitButton = document.getElementById("submitButton");
 
 let selectedService = null;
+document.getElementById("freeButton").addEventListener("click", () => openService("free"));
+document.getElementById("paidButton").addEventListener("click", () => openService("paid"));
 
 function openService(service) {
   selectedService = service;
