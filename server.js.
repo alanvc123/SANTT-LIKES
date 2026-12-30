@@ -117,7 +117,40 @@ app.post("/api/free-requests", async (req, res) => {
     });
   }
 });
+app.get("/api/admin/free-requests", adminAuth, async (req, res) => {
+  try {
+    const response = await fetch(
+      `${process.env.SUPABASE_URL}/rest/v1/free_requests?select=id,player_id,created_at,status&order=created_at.desc&limit=100`,
+      {
+        headers: {
+          "apikey": process.env.SUPABASE_SECRET_KEY,
+          "Authorization": `Bearer ${process.env.SUPABASE_SECRET_KEY}`
+        }
+      }
+    );
 
+    const result = await response.json();
+
+    if (!response.ok) {
+      console.error("Erro Supabase:", result);
+      return res.status(500).json({
+        success: false,
+        message: "Erro ao consultar solicitações."
+      });
+    }
+
+    res.json({
+      success: true,
+      requests: result
+    });
+  } catch (error) {
+    console.error("Erro:", error);
+    res.status(500).json({
+      success: false,
+      message: "Erro interno."
+    });
+  }
+});
 app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
