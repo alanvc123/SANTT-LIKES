@@ -7,7 +7,7 @@ const feedback = document.getElementById("feedback");
 const submitButton = document.getElementById("submitButton");
 
 let selectedService = null;
-
+let selectedPackage = null;
 document.getElementById("freeButton").addEventListener("click", () => openService("free"));
 document.getElementById("paidButton").addEventListener("click", () => {
   const packages = document.getElementById("paidPackages");
@@ -47,9 +47,10 @@ form.addEventListener("submit", async function (event) {
   }
 
   if (selectedService === "paid") {
-    feedback.textContent = "Os pacotes premium ainda estão sendo configurados.";
-    return;
-  }
+  feedback.textContent =
+    `Pacote ${selectedPackage.name} selecionado para o ID ${playerId.value}. O pagamento ainda não está disponível. Nenhuma cobrança foi feita.`;
+  return;
+}
 
   if (selectedService !== "free") return;
 
@@ -80,4 +81,29 @@ form.addEventListener("submit", async function (event) {
     submitButton.disabled = false;
     submitButton.textContent = "SOLICITAR LIKES";
   }
+});
+const packageDetails = {
+  start: { name: "START", likes: "100 likes", price: "R$ 2,00" },
+  bronze: { name: "BRONZE", likes: "250 likes", price: "R$ 4,00" },
+  prata: { name: "PRATA", likes: "500 likes", price: "R$ 7,00" },
+  ouro: { name: "OURO", likes: "1.000 likes", price: "R$ 12,00" },
+  diamante: { name: "DIAMANTE", likes: "2.000 likes", price: "R$ 20,00" }
+};
+
+document.getElementById("paidPackages").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-package]");
+  if (!button) return;
+
+  const selected = packageDetails[button.dataset.package];
+  if (!selected) return;
+
+  selectedPackage = selected;
+  openService("paid");
+
+  panelTitle.textContent = "PACOTE " + selected.name;
+  panelDescription.textContent =
+    selected.likes + " por " + selected.price + ". Informe seu ID do Free Fire.";
+
+  submitButton.textContent = "CONTINUAR";
+  panel.scrollIntoView({ behavior: "smooth", block: "start" });
 });
