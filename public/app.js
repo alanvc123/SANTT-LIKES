@@ -60,8 +60,46 @@ form.addEventListener("submit", async function (event) {
     return;
   }
 
-  feedback.textContent =
-    `Pacote ${selectedPackage.name} selecionado para o ID ${id} e e-mail ${email}. O pagamento ainda não está disponível. Nenhuma cobrança foi feita.`;
+  if (!selectedPackage || !selectedPackage.key) {
+    feedback.textContent = "Escolha um pacote.";
+    return;
+  }
+
+  submitButton.disabled = true;
+  submitButton.textContent = "CRIANDO PAGAMENTO...";
+  feedback.textContent = "";
+
+  try {
+    const response = await fetch("/api/create-payment", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        playerId: id,
+        email: email,
+        package: selectedPackage.key
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success || !result.checkoutUrl) {
+      feedback.textContent =
+        result.message || "Não foi possível criar o pagamento.";
+      submitButton.disabled = false;
+      submitButton.textContent = "CONTINUAR";
+      return;
+    }
+
+    window.location.href = result.checkoutUrl;
+
+  } catch (error) {
+    feedback.textContent = "Erro de conexão. Tente novamente.";
+    submitButton.disabled = false;
+    submitButton.textContent = "CONTINUAR";
+  }
+
   return;
 }
 
@@ -110,7 +148,10 @@ document.getElementById("paidPackages").addEventListener("click", (event) => {
   const selected = packageDetails[button.dataset.package];
   if (!selected) return;
 
-  selectedPackage = selected;
+  selectedPackage = {
+  ...selected,
+  key: button.dataset.package
+};
   openService("paid");
 
   panelTitle.textContent = "PACOTE " + selected.name;
