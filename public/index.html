@@ -82,14 +82,23 @@
       <p id="panelDescription"></p>
 
       <form id="requestForm">
-        <label for="playerId">ID do jogador</label>
-        <input
-          id="playerId"
-          type="text"
-          inputmode="numeric"
-          placeholder="Digite seu ID do Free Fire"
-          required
-        >
+  <label for="playerId">ID do jogador</label>
+  <input
+    id="playerId"
+    type="text"
+    inputmode="numeric"
+    placeholder="Digite seu ID do Free Fire"
+    required
+  >
+
+  <div id="emailField" hidden>
+    <label for="buyerEmail">E-mail para o pagamento</label>
+    <input
+      id="buyerEmail"
+      type="email"
+      placeholder="Digite seu e-mail"
+    >
+  </div>
         <button type="submit" id="submitButton">CONTINUAR</button>
       </form>
 
