@@ -124,12 +124,12 @@ app.post("/api/free-requests", async (req, res) => {
     });
   }
 });
+
 app.post("/api/create-payment", async (req, res) => {
   try {
     const playerId = String(req.body.playerId || "").trim();
     const email = String(req.body.email || "").trim().toLowerCase();
     const packageKey = String(req.body.package || "").trim();
-
     const selected = PAID_PACKAGES[packageKey];
 
     if (!/^[0-9]{5,20}$/.test(playerId)) {
@@ -146,23 +146,16 @@ app.post("/api/create-payment", async (req, res) => {
       });
     }
 
-    if (!selected) {
+    if (!selected || !MERCADOPAGO_ACCESS_TOKEN) {
       return res.status(400).json({
         success: false,
-        message: "Pacote inválido."
-      });
-    }
-
-    if (!MERCADOPAGO_ACCESS_TOKEN) {
-      return res.status(503).json({
-        success: false,
-        message: "Pagamento temporariamente indisponível."
+        message: "Pacote ou pagamento inválido."
       });
     }
 
     const supabaseHeaders = {
-      "apikey": process.env.SUPABASE_SECRET_KEY,
-      "Authorization": `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
+      apikey: process.env.SUPABASE_SECRET_KEY,
+      Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
       "Content-Type": "application/json"
     };
 
@@ -172,7 +165,7 @@ app.post("/api/create-payment", async (req, res) => {
         method: "POST",
         headers: {
           ...supabaseHeaders,
-          "Prefer": "return=representation"
+          Prefer: "return=representation"
         },
         body: JSON.stringify({
           player_id: playerId,
@@ -186,7 +179,7 @@ app.post("/api/create-payment", async (req, res) => {
     const savedResult = await savedOrder.json();
 
     if (!savedOrder.ok || !savedResult.length) {
-      console.error("Erro ao salvar pedido:", savedResult);
+      console.error("Erro Supabase:", savedResult);
       return res.status(500).json({
         success: false,
         message: "Não foi possível registrar o pedido."
@@ -196,37 +189,39 @@ app.post("/api/create-payment", async (req, res) => {
     const orderId = savedResult[0].id;
 
     const mpResponse = await fetch(
-      "https://api.mercadopago.com/v1/orders",
+      "https://api.mercadopago.com/checkout/preferences",
       {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${MERCADOPAGO_ACCESS_TOKEN}`,
+          Authorization: `Bearer ${MERCADOPAGO_ACCESS_TOKEN}`,
           "Content-Type": "application/json",
           "X-Idempotency-Key": crypto.randomUUID()
         },
         body: JSON.stringify({
-          type: "online",
-          processing_mode: "manual",
-capture_mode: "automatic_async",
-          total_amount: selected.amount.toFixed(2),
-          external_reference: `santts_${orderId}`,
+          items: [{
+            id: packageKey,
+            title: `SANTT'S LIKES - ${selected.name}`,
+            quantity: 1,
+            currency_id: "BRL",
+            unit_price: selected.amount
+          }],
           payer: {
             email: email
           },
-          items: [
-            {
-              title: `SANTT'S LIKES - ${selected.name}`,
-              quantity: 1,
-              unit_price: selected.amount.toFixed(2)
-            }
-          ]
+          external_reference: `santts_${orderId}`,
+          notification_url:
+            "https://santt-likes-41tz.onrender.com/api/webhooks/mercadopago",
+          back_urls: {
+            success: "https://santt-likes-41tz.onrender.com/",
+            failure: "https://santt-likes-41tz.onrender.com/",
+            pending: "https://santt-likes-41tz.onrender.com/"
+          }
         })
       }
     );
+        const mpResult = await mpResponse.json();
 
-    const mpResult = await mpResponse.json();
-
-    if (!mpResponse.ok || !mpResult.checkout_url) {
+    if (!mpResponse.ok || !mpResult.id || !mpResult.init_point) {
       console.error("Erro Mercado Pago:", mpResult);
       return res.status(502).json({
         success: false,
@@ -240,22 +235,22 @@ capture_mode: "automatic_async",
         method: "PATCH",
         headers: supabaseHeaders,
         body: JSON.stringify({
-          payment_id: mpResult.id
+          preference_id: mpResult.id
         })
       }
     );
 
     if (!updateOrder.ok) {
-      console.error("Erro ao atualizar pedido no Supabase.");
+      console.error("Erro ao salvar preferência.");
       return res.status(500).json({
         success: false,
-        message: "Pagamento criado, mas houve erro ao registrar o identificador."
+        message: "Erro ao registrar o pagamento."
       });
     }
 
     return res.status(201).json({
       success: true,
-      checkoutUrl: mpResult.checkout_url
+      checkoutUrl: mpResult.init_point
     });
 
   } catch (error) {
@@ -265,7 +260,8 @@ capture_mode: "automatic_async",
       message: "Erro interno ao criar pagamento."
     });
   }
-});app.get("/api/admin/free-requests", adminAuth, async (req, res) => {
+});
+app.get("/api/admin/free-requests", adminAuth, async (req, res) => {
   try {
     const response = await fetch(
       `${process.env.SUPABASE_URL}/rest/v1/free_requests?select=id,player_id,created_at,status&order=created_at.desc&limit=100`,
