@@ -3,8 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Painel Administrativo | SANTT’S LIKES</title>
+  <title>Painel Admin | SANTT'S LIKES</title>
   <link rel="stylesheet" href="/style.css">
+  <style>
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      font-size: 13px;
+    }
+    .admin-table th,
+    .admin-table td {
+      padding: 12px 8px;
+      border-bottom: 1px solid #24334a;
+      text-align: left;
+    }
+    .admin-table th { color: #20e58a; }
+    .status { color: #f5c66c; }
+    .table-wrap { overflow-x: auto; }
+  </style>
 </head>
 <body>
   <header class="topbar">
@@ -21,9 +38,91 @@
 
     <section class="history">
       <h2>Solicitações grátis</h2>
-      <p>Área de gerenciamento dos pedidos registrados.</p>
-      <div id="adminFeedback">Painel em configuração.</div>
+      <p>Últimas 100 solicitações registradas.</p>
+
+      <button id="refreshButton">ATUALIZAR PEDIDOS</button>
+
+      <p id="adminFeedback">Carregando pedidos...</p>
+
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Jogador</th>
+              <th>Data</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="requestsList"></tbody>
+        </table>
+      </div>
     </section>
   </main>
+
+  <script>
+    const feedback = document.getElementById("adminFeedback");
+    const list = document.getElementById("requestsList");
+    const button = document.getElementById("refreshButton");
+
+    async function loadRequests() {
+      button.disabled = true;
+      feedback.textContent = "Carregando pedidos...";
+      list.replaceChildren();
+
+      try {
+        const response = await fetch("/api/admin/free-requests", {
+          credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+          throw new Error("Não foi possível carregar os pedidos.");
+        }
+
+        const data = await response.json();
+
+        if (!data.success) {
+          throw new Error("Erro ao consultar pedidos.");
+        }
+
+        if (data.requests.length === 0) {
+          feedback.textContent = "Nenhum pedido registrado.";
+          return;
+        }
+
+        data.requests.forEach(request => {
+          const row = document.createElement("tr");
+
+          const date = new Date(request.created_at);
+          const formattedDate = date.toLocaleString("pt-BR");
+
+          [
+            request.id,
+            request.player_id,
+            formattedDate,
+            request.status
+          ].forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+          });
+
+          row.lastChild.className = "status";
+          list.appendChild(row);
+        });
+
+        feedback.textContent =
+          `${data.requests.length} solicitação(ões) encontrada(s).`;
+
+      } catch (error) {
+        feedback.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    button.addEventListener("click", loadRequests);
+    loadRequests();
+  </script>
 </body>
 </html>
