@@ -151,6 +151,52 @@ app.get("/api/admin/free-requests", adminAuth, async (req, res) => {
     });
   }
 });
+ app.patch("/api/admin/free-requests/:id", adminAuth, async (req, res) => {
+  const { status } = req.body;
+  const id = req.params.id;
+
+  const allowed = ["pending", "processing", "completed", "rejected"];
+
+  if (!/^\d+$/.test(id) || !allowed.includes(status)) {
+    return res.status(400).json({
+      success: false,
+      message: "Dados inválidos."
+    });
+  }
+
+  try {
+    const response = await fetch(
+      `${process.env.SUPABASE_URL}/rest/v1/free_requests?id=eq.${id}`,
+      {
+        method: "PATCH",
+        headers: {
+          "apikey": process.env.SUPABASE_SECRET_KEY,
+          "Authorization": `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
+          "Content-Type": "application/json",
+          "Prefer": "return=representation"
+        },
+        body: JSON.stringify({ status })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || result.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Não foi possível atualizar."
+      });
+    }
+
+    res.json({ success: true, request: result[0] });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Erro interno."
+    });
+  }
+});
 app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
