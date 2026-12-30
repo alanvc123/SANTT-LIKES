@@ -434,9 +434,7 @@ app.get("/api/admin/payment-methods", adminAuth, async (req, res) => {
       });
     }
 
-    const pix = methods.filter(
-      method => method.id === "pix" || method.payment_type_id === "bank_transfer"
-    );
+    const pix = methods;
 
     return res.json({
       success: true,
