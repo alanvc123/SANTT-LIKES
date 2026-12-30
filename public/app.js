@@ -9,7 +9,11 @@ const submitButton = document.getElementById("submitButton");
 let selectedService = null;
 
 document.getElementById("freeButton").addEventListener("click", () => openService("free"));
-document.getElementById("paidButton").addEventListener("click", () => openService("paid"));
+document.getElementById("paidButton").addEventListener("click", () => {
+  const packages = document.getElementById("paidPackages");
+  packages.hidden = false;
+  packages.scrollIntoView({ behavior: "smooth", block: "start" });
+});
 
 function openService(service) {
   selectedService = service;
