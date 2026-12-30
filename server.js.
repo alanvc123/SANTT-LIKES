@@ -124,7 +124,148 @@ app.post("/api/free-requests", async (req, res) => {
     });
   }
 });
-app.get("/api/admin/free-requests", adminAuth, async (req, res) => {
+app.post("/api/create-payment", async (req, res) => {
+  try {
+    const playerId = String(req.body.playerId || "").trim();
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const packageKey = String(req.body.package || "").trim();
+
+    const selected = PAID_PACKAGES[packageKey];
+
+    if (!/^[0-9]{5,20}$/.test(playerId)) {
+      return res.status(400).json({
+        success: false,
+        message: "ID do jogador inválido."
+      });
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: "E-mail inválido."
+      });
+    }
+
+    if (!selected) {
+      return res.status(400).json({
+        success: false,
+        message: "Pacote inválido."
+      });
+    }
+
+    if (!MERCADOPAGO_ACCESS_TOKEN) {
+      return res.status(503).json({
+        success: false,
+        message: "Pagamento temporariamente indisponível."
+      });
+    }
+
+    const supabaseHeaders = {
+      "apikey": process.env.SUPABASE_SECRET_KEY,
+      "Authorization": `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
+      "Content-Type": "application/json"
+    };
+
+    const savedOrder = await fetch(
+      `${process.env.SUPABASE_URL}/rest/v1/paid_orders?select=id`,
+      {
+        method: "POST",
+        headers: {
+          ...supabaseHeaders,
+          "Prefer": "return=representation"
+        },
+        body: JSON.stringify({
+          player_id: playerId,
+          package_name: selected.name,
+          amount: selected.amount,
+          payment_status: "pending"
+        })
+      }
+    );
+
+    const savedResult = await savedOrder.json();
+
+    if (!savedOrder.ok || !savedResult.length) {
+      console.error("Erro ao salvar pedido:", savedResult);
+      return res.status(500).json({
+        success: false,
+        message: "Não foi possível registrar o pedido."
+      });
+    }
+
+    const orderId = savedResult[0].id;
+
+    const mpResponse = await fetch(
+      "https://api.mercadopago.com/v1/orders",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${MERCADOPAGO_ACCESS_TOKEN}`,
+          "Content-Type": "application/json",
+          "X-Idempotency-Key": crypto.randomUUID()
+        },
+        body: JSON.stringify({
+          type: "online",
+          processing_mode: "manual",
+capture_mode: "automatic_async",
+          total_amount: selected.amount.toFixed(2),
+          external_reference: `santts_${orderId}`,
+          payer: {
+            email: email
+          },
+          items: [
+            {
+              title: `SANTT'S LIKES - ${selected.name}`,
+              quantity: 1,
+              unit_price: selected.amount.toFixed(2)
+            }
+          ]
+        })
+      }
+    );
+
+    const mpResult = await mpResponse.json();
+
+    if (!mpResponse.ok || !mpResult.checkout_url) {
+      console.error("Erro Mercado Pago:", mpResult);
+      return res.status(502).json({
+        success: false,
+        message: "Não foi possível criar o pagamento."
+      });
+    }
+
+    const updateOrder = await fetch(
+      `${process.env.SUPABASE_URL}/rest/v1/paid_orders?id=eq.${orderId}`,
+      {
+        method: "PATCH",
+        headers: supabaseHeaders,
+        body: JSON.stringify({
+          payment_id: mpResult.id
+        })
+      }
+    );
+
+    if (!updateOrder.ok) {
+      console.error("Erro ao atualizar pedido no Supabase.");
+      return res.status(500).json({
+        success: false,
+        message: "Pagamento criado, mas houve erro ao registrar o identificador."
+      });
+    }
+
+    return res.status(201).json({
+      success: true,
+      checkoutUrl: mpResult.checkout_url
+    });
+
+  } catch (error) {
+    console.error("Erro ao criar pagamento:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Erro interno ao criar pagamento."
+    });
+  }
+});app.get("/api/admin/free-requests", adminAuth, async (req, res) => {
   try {
     const response = await fetch(
       `${process.env.SUPABASE_URL}/rest/v1/free_requests?select=id,player_id,created_at,status&order=created_at.desc&limit=100`,
