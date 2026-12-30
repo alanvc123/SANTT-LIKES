@@ -21,6 +21,12 @@ function openService(service) {
   feedback.textContent = "";
   form.reset();
 
+  const emailField = document.getElementById("emailField");
+  const buyerEmail = document.getElementById("buyerEmail");
+
+  emailField.hidden = service !== "paid";
+  buyerEmail.required = service === "paid";
+
   if (service === "free") {
     panelTitle.textContent = "Likes grátis";
     panelDescription.textContent =
@@ -29,8 +35,8 @@ function openService(service) {
   } else {
     panelTitle.textContent = "Likes premium";
     panelDescription.textContent =
-      "Estamos preparando os pacotes e o pagamento seguro por Pix e cartão.";
-    submitButton.textContent = "PACOTES EM CONFIGURAÇÃO";
+      "Escolha seu pacote e informe seu e-mail para o pagamento.";
+    submitButton.textContent = "CONTINUAR";
   }
 
   panel.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -47,8 +53,15 @@ form.addEventListener("submit", async function (event) {
   }
 
   if (selectedService === "paid") {
+  const email = document.getElementById("buyerEmail").value.trim();
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    feedback.textContent = "Digite um e-mail válido para continuar.";
+    return;
+  }
+
   feedback.textContent =
-    `Pacote ${selectedPackage.name} selecionado para o ID ${playerId.value}. O pagamento ainda não está disponível. Nenhuma cobrança foi feita.`;
+    `Pacote ${selectedPackage.name} selecionado para o ID ${id} e e-mail ${email}. O pagamento ainda não está disponível. Nenhuma cobrança foi feita.`;
   return;
 }
 
