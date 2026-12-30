@@ -13,7 +13,7 @@ async function loadRequests() {
     });
 
     if (!response.ok) {
-      throw new Error("Erro ao carregar pedidos. Verifique seu acesso.");
+      throw new Error("Erro ao carregar pedidos.");
     }
 
     const data = await response.json();
@@ -33,8 +33,7 @@ async function loadRequests() {
       const values = [
         request.id,
         request.player_id,
-        new Date(request.created_at).toLocaleString("pt-BR"),
-        request.status
+        new Date(request.created_at).toLocaleString("pt-BR")
       ];
 
       values.forEach(value => {
@@ -43,7 +42,58 @@ async function loadRequests() {
         row.appendChild(cell);
       });
 
-      row.lastChild.className = "status";
+      const statusCell = document.createElement("td");
+      const select = document.createElement("select");
+
+      const statuses = {
+        pending: "Pendente",
+        processing: "Processando",
+        completed: "Concluído",
+        rejected: "Rejeitado"
+      };
+
+      Object.entries(statuses).forEach(([value, label]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        select.appendChild(option);
+      });
+
+      select.value = request.status;
+
+      select.addEventListener("change", async () => {
+        select.disabled = true;
+
+        try {
+          const update = await fetch(
+            `/api/admin/free-requests/${request.id}`,
+            {
+              method: "PATCH",
+              credentials: "same-origin",
+              headers: {
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({ status: select.value })
+            }
+          );
+
+          const result = await update.json();
+
+          if (!update.ok || !result.success) {
+            throw new Error("Não foi possível atualizar.");
+          }
+
+          feedback.textContent = "Status atualizado!";
+        } catch (error) {
+          select.value = request.status;
+          feedback.textContent = error.message;
+        } finally {
+          select.disabled = false;
+        }
+      });
+
+      statusCell.appendChild(select);
+      row.appendChild(statusCell);
       list.appendChild(row);
     });
 
