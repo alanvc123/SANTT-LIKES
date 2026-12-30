@@ -372,7 +372,7 @@ app.post("/api/create-payment", async (req, res) => {
       }
     );
         const mpResult = await mpResponse.json();
-
+      console.log("Resposta Mercado Pago:", JSON.stringify(mpResult));
     if (!mpResponse.ok || !mpResult.id || !mpResult.init_point) {
       console.error("Erro Mercado Pago:", mpResult);
       return res.status(502).json({
