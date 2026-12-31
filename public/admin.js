@@ -50,7 +50,6 @@ async function loadRequests() {
   processing: "Processando",
   completed: "Concluído",
   rejected: "Rejeitado",
-  failed: "Falhou"
 };
 
 Object.entries(statuses).forEach(([value, label]) => {
