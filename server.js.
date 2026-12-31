@@ -850,7 +850,9 @@ app.post("/api/admin/paid-orders/:id/reprocess", adminAuth, async (req, res) => 
       });
     }
 
-    const result = await apiResponse.json();
+    const responseText = await apiResponse.text();
+console.log("Resposta detalhada Free Fire:", responseText);
+const result = JSON.parse(responseText);
 
     if (!apiResponse.ok) {
       await fetch(`${baseUrl}?id=eq.${id}&delivery_status=eq.processing`, {
