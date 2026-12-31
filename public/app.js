@@ -219,3 +219,55 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
 document.getElementById("loginForm").style.display = "none";
 document.getElementById("registerForm").style.display = "none";
 });
+// HISTÓRICO DE COMPRAS
+async function loadPurchaseHistory() {
+  const feedback = document.getElementById("historyFeedback");
+  const list = document.getElementById("historyList");
+
+  const { data: sessionData } = await supabaseClient.auth.getSession();
+
+  if (!sessionData.session) {
+    feedback.textContent = "Entre na sua conta para visualizar seus pedidos.";
+    return;
+  }
+
+  feedback.textContent = "Carregando suas compras...";
+  list.replaceChildren();
+
+  const { data, error } = await supabaseClient
+    .from("paid_orders")
+    .select("id, player_id, package_name, amount, payment_status, payment_id")
+    .order("id", { ascending: false });
+
+  if (error) {
+    feedback.textContent = "Não foi possível carregar suas compras.";
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    feedback.textContent = "Você ainda não possui compras registradas.";
+    return;
+  }
+
+  feedback.textContent = "Suas compras:";
+
+  data.forEach(order => {
+    const item = document.createElement("div");
+    item.textContent =
+      `Pedido #${order.id} | ID: ${order.player_id} | ` +
+      `${order.package_name} | R$ ${order.amount} | ` +
+      `Status: ${order.payment_status}`;
+
+    list.appendChild(item);
+  });
+}
+
+// ATUALIZAR HISTÓRICO AO ENTRAR
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  if (session) {
+    setTimeout(loadPurchaseHistory, 0);
+  }
+});
+
+// CARREGAR HISTÓRICO AO ABRIR O SITE
+loadPurchaseHistory();
