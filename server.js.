@@ -729,6 +729,133 @@ app.get("/api/admin/paid-orders", adminAuth, async (req, res) => {
     });
   }
 });
+app.post("/api/admin/free-requests/:id/send", adminAuth, async (req, res) => {
+  const id = req.params.id;
+
+  if (!/^\d+$/.test(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "ID do pedido inválido."
+    });
+  }
+
+  try {
+    // Reserva a tentativa: impede cliques duplicados.
+    const claim = await fetch(
+      `${process.env.SUPABASE_URL}/rest/v1/free_requests?id=eq.${id}&status=eq.processing&delivery_attempted_at=is.null`,
+      {
+        method: "PATCH",
+        headers: {
+          "apikey": process.env.SUPABASE_SECRET_KEY,
+          "Authorization": `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
+          "Content-Type": "application/json",
+          "Prefer": "return=representation"
+        },
+        body: JSON.stringify({
+          delivery_attempted_at: new Date().toISOString(),
+          delivery_error: null
+        })
+      }
+    );
+
+    const claimed = await claim.json();
+
+    if (!claim.ok || !Array.isArray(claimed) || claimed.length === 0) {
+      return res.status(409).json({
+        success: false,
+        message: "Pedido não está aprovado ou já teve uma tentativa de envio."
+      });
+    }
+
+    const playerId = claimed[0].player_id;
+
+    // Uma única chamada à API real.
+    const url = new URL("https://developers.freefirecommunity.com/api/v1/likes");
+    url.searchParams.set("region", "br");
+    url.searchParams.set("uid", playerId);
+
+    let apiResponse;
+    let apiData;
+
+    try {
+      apiResponse = await fetch(url, {
+        method: "GET",
+        headers: {
+          "x-api-key": process.env.FREEFIRE_API_KEY,
+          "User-Agent": "SANTTSLikes/1.0 (+https://santt-likes-41tz.onrender.com)"
+        },
+        signal: AbortSignal.timeout(35000)
+      });
+
+      apiData = await apiResponse.json();
+    } catch (error) {
+      throw new Error("Não foi possível confirmar a resposta da API. Não tente enviar novamente.");
+    }
+
+    const likes = Number(apiData.LikesCreditedToAccount);
+
+    if (!apiResponse.ok || !Number.isFinite(likes) || likes <= 0) {
+      const message = `API HTTP ${apiResponse.status}: ${JSON.stringify(apiData).slice(0, 800)}`;
+
+      await fetch(
+        `${process.env.SUPABASE_URL}/rest/v1/free_requests?id=eq.${id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "apikey": process.env.SUPABASE_SECRET_KEY,
+            "Authorization": `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            status: "failed",
+            delivery_error: message
+          })
+        }
+      );
+
+      return res.status(502).json({
+        success: false,
+        message: "A API não confirmou a entrega. A tentativa foi registrada e não será repetida automaticamente."
+      });
+    }
+
+    const update = await fetch(
+      `${process.env.SUPABASE_URL}/rest/v1/free_requests?id=eq.${id}`,
+      {
+        method: "PATCH",
+        headers: {
+          "apikey": process.env.SUPABASE_SECRET_KEY,
+          "Authorization": `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          status: "completed",
+          likes_delivered: likes,
+          delivered_at: new Date().toISOString(),
+          delivery_error: null
+        })
+      }
+    );
+
+    if (!update.ok) {
+      throw new Error("Likes enviados, mas não foi possível atualizar o banco. Não tente enviar novamente.");
+    }
+
+    return res.json({
+      success: true,
+      message: `${likes} Likes foram confirmados pela API.`,
+      likes_delivered: likes
+    });
+
+  } catch (error) {
+    console.error("Erro no envio grátis:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+});
 app.post("/api/admin/paid-orders/:id/reprocess", adminAuth, async (req, res) => {
   try {
     const id = req.params.id;
