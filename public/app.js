@@ -271,3 +271,15 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
 
 // CARREGAR HISTÓRICO AO ABRIR O SITE
 loadPurchaseHistory();
+const menuToggle = document.getElementById("menuToggle");
+const sideMenu = document.getElementById("sideMenu");
+
+menuToggle.addEventListener("click", () => {
+  sideMenu.classList.toggle("active");
+});
+
+sideMenu.querySelectorAll("a").forEach(link => {
+  link.addEventListener("click", () => {
+    sideMenu.classList.remove("active");
+  });
+});
