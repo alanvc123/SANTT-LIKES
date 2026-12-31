@@ -729,6 +729,198 @@ app.get("/api/admin/paid-orders", adminAuth, async (req, res) => {
     });
   }
 });
+app.post("/api/admin/paid-orders/:id/reprocess", adminAuth, async (req, res) => {
+  try {
+    const id = req.params.id;
+
+    if (!/^\d+$/.test(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "ID inválido."
+      });
+    }
+
+    if (!process.env.FREEFIRE_API_KEY) {
+      return res.status(503).json({
+        success: false,
+        message: "API Free Fire não configurada."
+      });
+    }
+
+    const baseUrl = `${process.env.SUPABASE_URL}/rest/v1/paid_orders`;
+
+    const headers = {
+      apikey: process.env.SUPABASE_SECRET_KEY,
+      Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
+      "Content-Type": "application/json"
+    };
+
+    const orderResponse = await fetch(
+      `${baseUrl}?id=eq.${id}&select=id,player_id,payment_status,delivery_status,delivery_error`,
+      { headers }
+    );
+
+    const orders = await orderResponse.json();
+
+    if (!orderResponse.ok || !orders.length) {
+      return res.status(404).json({
+        success: false,
+        message: "Pedido não encontrado."
+      });
+    }
+
+    const order = orders[0];
+
+    if (
+      order.payment_status !== "approved" ||
+      order.delivery_status !== "failed" ||
+      order.delivery_error !== "API Free Fire retornou HTTP 402."
+    ) {
+      return res.status(409).json({
+        success: false,
+        message: "Este pedido não pode ser reprocessado."
+      });
+    }
+
+    const uid = String(order.player_id || "");
+
+    if (!/^\d{5,15}$/.test(uid)) {
+      return res.status(400).json({
+        success: false,
+        message: "UID inválido."
+      });
+    }
+
+    const claimResponse = await fetch(
+      `${baseUrl}?id=eq.${id}&payment_status=eq.approved&delivery_status=eq.failed`,
+      {
+        method: "PATCH",
+        headers: {
+          ...headers,
+          Prefer: "return=representation"
+        },
+        body: JSON.stringify({
+          delivery_status: "processing",
+          delivery_error: null
+        })
+      }
+    );
+
+    const claimed = await claimResponse.json();
+
+    if (!claimResponse.ok || !claimed.length) {
+      return res.status(409).json({
+        success: false,
+        message: "Pedido já está sendo processado ou não pode ser alterado."
+      });
+    }
+
+    const params = new URLSearchParams({
+      region: "br",
+      uid
+    });
+
+    let apiResponse;
+
+    try {
+      apiResponse = await fetch(
+        `https://developers.freefirecommunity.com/api/v1/likes?${params}`,
+        {
+          headers: {
+            "x-api-key": process.env.FREEFIRE_API_KEY,
+            "User-Agent":
+              "SANTTSLikes/1.0 (+https://santt-likes-41tz.onrender.com)"
+          },
+          signal: AbortSignal.timeout(30000)
+        }
+      );
+    } catch {
+      await fetch(`${baseUrl}?id=eq.${id}&delivery_status=eq.processing`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({
+          delivery_status: "unknown",
+          delivery_error: "Resultado da API não confirmado. Não repetir automaticamente."
+        })
+      });
+
+      return res.status(502).json({
+        success: false,
+        message: "Resultado da entrega não confirmado."
+      });
+    }
+
+    const result = await apiResponse.json();
+
+    if (!apiResponse.ok) {
+      await fetch(`${baseUrl}?id=eq.${id}&delivery_status=eq.processing`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({
+          delivery_status: [502, 503, 504].includes(apiResponse.status)
+            ? "unknown"
+            : "failed",
+          delivery_error: `API Free Fire retornou HTTP ${apiResponse.status}.`
+        })
+      });
+
+      return res.status(502).json({
+        success: false,
+        message: `API Free Fire retornou HTTP ${apiResponse.status}.`
+      });
+    }
+
+    const delivered = Number(
+      result?.response?.LikesCreditedToAccount
+    );
+
+    if (
+      result?.status !== 1 ||
+      String(result?.response?.UID) !== uid ||
+      !Number.isInteger(delivered) ||
+      delivered < 0
+    ) {
+      await fetch(`${baseUrl}?id=eq.${id}&delivery_status=eq.processing`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({
+          delivery_status: "unknown",
+          delivery_error: "Resposta da API não pôde ser validada."
+        })
+      });
+
+      return res.status(502).json({
+        success: false,
+        message: "Resposta da API não confirmada."
+      });
+    }
+
+    await fetch(`${baseUrl}?id=eq.${id}&delivery_status=eq.processing`, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({
+        delivery_status: "completed",
+        likes_delivered: delivered,
+        delivered_at: new Date().toISOString(),
+        delivery_error: null
+      })
+    });
+
+    return res.json({
+      success: true,
+      likes_delivered: delivered,
+      message: "Entrega confirmada."
+    });
+
+  } catch (error) {
+    console.error("Erro ao reprocessar:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Erro interno ao reprocessar pedido."
+    });
+  }
+});
 app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
