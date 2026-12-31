@@ -1,3 +1,7 @@
+const supabaseClient = window.supabase.createClient(
+  "SUA_PROJECT_URL",
+  "SUA_PUBLISHABLE_KEY"
+);
 const panel = document.getElementById("requestPanel");
 const panelTitle = document.getElementById("panelTitle");
 const panelDescription = document.getElementById("panelDescription");
