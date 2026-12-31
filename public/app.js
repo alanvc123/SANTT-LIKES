@@ -1,6 +1,6 @@
 const supabaseClient = window.supabase.createClient(
-  "SUA_PROJECT_URL",
-  "SUA_PUBLISHABLE_KEY"
+  "https://euovddbxnbxaewqofbjk.supabase.co/rest/v1/",
+  "sb_publishable_JgrbuuV0bU7lb6v_cV4t3Q_XYcPx40n"
 );
 const panel = document.getElementById("requestPanel");
 const panelTitle = document.getElementById("panelTitle");
