@@ -864,6 +864,11 @@ app.post("/api/admin/free-requests/:id/send", adminAuth, async (req, res) => {
       });
 
       apiData = await apiResponse.json();
+      console.log(
+  "Resposta detalhada Free Fire:",
+  apiResponse.status,
+  JSON.stringify(apiData)
+);
     } catch (error) {
       const message =
         "Resultado da API não confirmado. Não tente enviar novamente automaticamente.";
