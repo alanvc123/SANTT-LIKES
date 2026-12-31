@@ -1,5 +1,5 @@
 const supabaseClient = window.supabase.createClient(
-  "https://euovddbxnbxaewqofbjk.supabase.co/rest/v1/",
+  "https://euovddbxnbxaewqofbjk.supabase.co",
   "sb_publishable_JgrbuuV0bU7lb6v_cV4t3Q_XYcPx40n"
 );
 const panel = document.getElementById("requestPanel");
