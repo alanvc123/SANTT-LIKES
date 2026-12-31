@@ -617,7 +617,7 @@ app.get("/api/admin/payment-methods", adminAuth, async (req, res) => {
 app.get("/api/admin/free-requests", adminAuth, async (req, res) => {
   try {
     const response = await fetch(
-      `${process.env.SUPABASE_URL}/rest/v1/free_requests?select=id,player_id,created_at,status&order=created_at.desc&limit=100`,
+      `${process.env.SUPABASE_URL}/rest/v1/free_requests?select=id,player_id,created_at,status,likes_delivered,delivery_attempted_at,delivered_at,delivery_error&order=created_at.desc&limit=100`,
       {
         headers: {
           "apikey": process.env.SUPABASE_SECRET_KEY,
@@ -792,7 +792,17 @@ app.post("/api/admin/free-requests/:id/send", adminAuth, async (req, res) => {
       throw new Error("Não foi possível confirmar a resposta da API. Não tente enviar novamente.");
     }
 
-    const likes = Number(apiData.LikesCreditedToAccount);
+    const result = apiData?.response;
+const likes = Number(result?.LikesCreditedToAccount);
+
+if (
+  apiData?.status !== 1 ||
+  String(result?.UID) !== playerId ||
+  !Number.isInteger(likes) ||
+  likes <= 0
+) {
+  throw new Error("A API não confirmou a entrega dos Likes.");
+}
 
     if (!apiResponse.ok || !Number.isFinite(likes) || likes <= 0) {
       const message = `API HTTP ${apiResponse.status}: ${JSON.stringify(apiData).slice(0, 800)}`;
