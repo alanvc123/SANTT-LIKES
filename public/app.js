@@ -278,8 +278,21 @@ menuToggle.addEventListener("click", () => {
   sideMenu.classList.toggle("active");
 });
 
-sideMenu.querySelectorAll("a").forEach(link => {
-  link.addEventListener("click", () => {
+sideMenu.querySelectorAll("a[data-page]").forEach(link => {
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+
+    const targetPage = link.dataset.page;
+
+    document.querySelectorAll("main .page").forEach(page => {
+      page.hidden = page.id !== targetPage;
+    });
+
     sideMenu.classList.remove("active");
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
   });
 });
