@@ -64,6 +64,8 @@
       <h2>Pedidos pagos</h2>
       <p>Últimos 100 pedidos realizados.</p>
       <button id="refreshPaidButton">ATUALIZAR PEDIDOS PAGOS</button>
+      <button id="testLikesButton">TESTAR ENVIO DE LIKES</button>
+      <p id="testLikesFeedback">Aguardando teste...</p>
       <p id="paidFeedback">Carregando pedidos pagos...</p>
 
       <div class="table-wrap">
@@ -143,7 +145,7 @@
     const paidFeedback = document.getElementById("paidFeedback");
     const paidList = document.getElementById("paidOrdersList");
     const paidButton = document.getElementById("refreshPaidButton");
-
+    const testLikesButton = document.getElementById("testLikesButton");
     
 async function loadPaidOrders() {
   paidButton.disabled = true;
@@ -248,6 +250,40 @@ async function loadPaidOrders() {
 
     button.addEventListener("click", loadRequests);
     paidButton.addEventListener("click", loadPaidOrders);
+    const testLikesFeedback = document.getElementById("testLikesFeedback");
+
+testLikesButton.addEventListener("click", async () => {
+  if (!confirm("Esse teste pode consumir 1 crédito de Likes. Deseja continuar?")) {
+    return;
+  }
+
+  testLikesButton.disabled = true;
+  testLikesFeedback.textContent = "Testando envio... aguarde.";
+
+  try {
+    const response = await fetch("/api/admin/test-likes", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      credentials: "same-origin",
+      body: JSON.stringify({
+        uid: "18980336233"
+      })
+    });
+
+    const result = await response.json();
+
+    testLikesFeedback.textContent =
+      `HTTP ${result.http_status || response.status}: ${result.response || result.message || "Sem detalhes."}`;
+
+  } catch (error) {
+    testLikesFeedback.textContent =
+      "Não foi possível confirmar o resultado. Não repita o teste.";
+  } finally {
+    testLikesButton.disabled = false;
+  }
+});
 
     loadRequests();
     loadPaidOrders();
