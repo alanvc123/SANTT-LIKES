@@ -356,7 +356,7 @@ app.post("/api/create-payment", requireUser, async (req, res) => {
     };
 
     const savedOrder = await fetch(
-      `${process.env.SUPABASE_URL}/rest/v1/paid_orders?select=id`,
+      `${process.env.SUPABASE_URL}/rest/v1/paid_orders?select=id,user_id`,
       {
         method: "POST",
         headers: {
