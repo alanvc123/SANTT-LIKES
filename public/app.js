@@ -77,8 +77,9 @@ form.addEventListener("submit", async function (event) {
     const response = await fetch("/api/create-payment", {
       method: "POST",
       headers: {
-        "Content-Type": "application/json"
-      },
+  "Content-Type": "application/json",
+  "Authorization": `Bearer ${(await supabaseClient.auth.getSession()).data.session?.access_token || ""}`
+},
       body: JSON.stringify({
         playerId: id,
         email: email,
