@@ -90,7 +90,38 @@ app.get("/api", (req, res) => {
     version: "1.0.0"
   });
 });
+async function requireUser(req, res, next) {
+  try {
+    const authorization = req.headers.authorization || "";
 
+    if (!authorization.startsWith("Bearer ")) {
+      return res.status(401).json({
+        success: false,
+        message: "Faça login para continuar."
+      });
+    }
+
+    const token = authorization.slice(7);
+
+    const { data, error } = await supabaseAuth.auth.getUser(token);
+
+    if (error || !data.user) {
+      return res.status(401).json({
+        success: false,
+        message: "Sessão inválida. Entre novamente."
+      });
+    }
+
+    req.user = data.user;
+    next();
+
+  } catch (error) {
+    return res.status(401).json({
+      success: false,
+      message: "Não foi possível validar seu login."
+    });
+  }
+}
 app.post("/api/free-requests", async (req, res) => {
   try {
     const playerId = String(req.body.playerId || "").trim();
@@ -288,7 +319,7 @@ app.post("/api/webhooks/mercadopago", async (req, res) => {
   }
 });
 
-app.post("/api/create-payment", async (req, res) => {
+app.post("/api/create-payment", requireUser, async (req, res) => {
   try {
     const playerId = String(req.body.playerId || "").trim();
     const email = String(req.body.email || "").trim().toLowerCase();
@@ -331,11 +362,12 @@ app.post("/api/create-payment", async (req, res) => {
           Prefer: "return=representation"
         },
         body: JSON.stringify({
-          player_id: playerId,
-          package_name: selected.name,
-          amount: selected.amount,
-          payment_status: "pending"
-        })
+  user_id: req.user.id,
+  player_id: playerId,
+  package_name: selected.name,
+  amount: selected.amount,
+  payment_status: "pending"
+})
       }
     );
 
