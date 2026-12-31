@@ -46,55 +46,102 @@ async function loadRequests() {
       const select = document.createElement("select");
 
       const statuses = {
-        pending: "Pendente",
-        processing: "Processando",
-        completed: "Concluído",
-        rejected: "Rejeitado"
-      };
+  pending: "Pendente",
+  processing: "Processando",
+  completed: "Concluído",
+  rejected: "Rejeitado",
+  failed: "Falhou"
+};
 
-      Object.entries(statuses).forEach(([value, label]) => {
-        const option = document.createElement("option");
-        option.value = value;
-        option.textContent = label;
-        select.appendChild(option);
-      });
+Object.entries(statuses).forEach(([value, label]) => {
+  const option = document.createElement("option");
+  option.value = value;
+  option.textContent = label;
+  select.appendChild(option);
+});
 
-      select.value = request.status;
+select.value = request.status;
 
-      select.addEventListener("change", async () => {
-        select.disabled = true;
+select.addEventListener("change", async () => {
+  const previousStatus = request.status;
+  select.disabled = true;
 
-        try {
-          const update = await fetch(
-            `/api/admin/free-requests/${request.id}`,
-            {
-              method: "PATCH",
-              credentials: "same-origin",
-              headers: {
-                "Content-Type": "application/json"
-              },
-              body: JSON.stringify({ status: select.value })
-            }
-          );
+  try {
+    const update = await fetch(
+      `/api/admin/free-requests/${request.id}`,
+      {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ status: select.value })
+      }
+    );
 
-          const result = await update.json();
+    const result = await update.json();
 
-          if (!update.ok || !result.success) {
-            throw new Error("Não foi possível atualizar.");
-          }
+    if (!update.ok || !result.success) {
+      throw new Error("Não foi possível atualizar.");
+    }
 
-          feedback.textContent = "Status atualizado!";
-        } catch (error) {
-          select.value = request.status;
-          feedback.textContent = error.message;
-        } finally {
-          select.disabled = false;
+    request.status = select.value;
+    feedback.textContent = "Status atualizado!";
+    loadRequests();
+
+  } catch (error) {
+    select.value = previousStatus;
+    feedback.textContent = error.message;
+    select.disabled = false;
+  }
+});
+
+statusCell.appendChild(select);
+
+if (
+  request.status === "processing" &&
+  !request.delivery_attempted_at
+) {
+  const sendButton = document.createElement("button");
+  sendButton.textContent = "ENVIAR LIKES";
+
+  sendButton.addEventListener("click", async () => {
+    if (!confirm("Enviar Likes reais? Esta ação pode consumir 1 crédito e não será repetida automaticamente.")) {
+      return;
+    }
+
+    sendButton.disabled = true;
+    sendButton.textContent = "ENVIANDO...";
+
+    try {
+      const response = await fetch(
+        `/api/admin/free-requests/${request.id}/send`,
+        {
+          method: "POST",
+          credentials: "same-origin"
         }
-      });
+      );
 
-      statusCell.appendChild(select);
-      row.appendChild(statusCell);
-      list.appendChild(row);
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Falha no envio.");
+      }
+
+      feedback.textContent = result.message;
+      loadRequests();
+
+    } catch (error) {
+      feedback.textContent = error.message;
+      sendButton.textContent = "TENTATIVA REGISTRADA";
+    }
+  });
+
+  statusCell.appendChild(sendButton);
+}
+
+row.appendChild(statusCell);
+list.appendChild(row);
     });
 
     feedback.textContent =
