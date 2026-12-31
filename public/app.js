@@ -165,3 +165,54 @@ document.getElementById("paidPackages").addEventListener("click", (event) => {
   submitButton.textContent = "CONTINUAR";
   panel.scrollIntoView({ behavior: "smooth", block: "start" });
 });
+// CADASTRO DE CLIENTES
+document.getElementById("registerForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const name = document.getElementById("registerName").value.trim();
+  const email = document.getElementById("registerEmail").value.trim();
+  const password = document.getElementById("registerPassword").value;
+  const message = document.getElementById("accountFeedback");
+
+  message.textContent = "Criando sua conta...";
+
+  const { data, error } = await supabaseClient.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { full_name: name }
+    }
+  });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  message.textContent = data.session
+    ? "Conta criada com sucesso! Você já está conectado."
+    : "Conta criada! Confira seu e-mail para confirmar o cadastro.";
+});
+
+// LOGIN DE CLIENTES
+document.getElementById("loginForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  const message = document.getElementById("accountFeedback");
+
+  message.textContent = "Entrando...";
+
+  const { error } = await supabaseClient.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  message.textContent = "Login realizado com sucesso!";
+});
