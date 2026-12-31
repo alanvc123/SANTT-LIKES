@@ -176,8 +176,7 @@ app.post("/api/webhooks/mercadopago", async (req, res) => {
     const requestId = req.headers["x-request-id"] || "";
     const dataId = String(req.query["data.id"] || "").toLowerCase();
 
-    if (!secret) {
-      console.error("Webhook sem assinatura configurada.");
+    if (!secret || !MERCADOPAGO_ACCESS_TOKEN) {
       return res.sendStatus(503);
     }
 
@@ -195,8 +194,7 @@ app.post("/api/webhooks/mercadopago", async (req, res) => {
       return res.sendStatus(400);
     }
 
-    const manifest =
-      `id:${dataId};request-id:${requestId};ts:${ts};`;
+    const manifest = `id:${dataId};request-id:${requestId};ts:${ts};`;
 
     const expectedHash = crypto
       .createHmac("sha256", secret)
@@ -225,7 +223,6 @@ app.post("/api/webhooks/mercadopago", async (req, res) => {
     const payment = await paymentResponse.json();
 
     if (!paymentResponse.ok) {
-      console.error("Não foi possível consultar o pagamento.");
       return res.sendStatus(502);
     }
 
@@ -242,26 +239,28 @@ app.post("/api/webhooks/mercadopago", async (req, res) => {
     );
 
     if (!match || payment.currency_id !== "BRL") {
-      console.error("Referência ou moeda inválida.");
       return res.sendStatus(200);
     }
 
     const orderId = match[1];
 
+    const baseUrl =
+      `${process.env.SUPABASE_URL}/rest/v1/paid_orders`;
+
+    const headers = {
+      apikey: process.env.SUPABASE_SECRET_KEY,
+      Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
+      "Content-Type": "application/json"
+    };
+
     const orderResponse = await fetch(
-      `${process.env.SUPABASE_URL}/rest/v1/paid_orders?id=eq.${orderId}&select=id,amount,payment_id,payment_status`,
-      {
-        headers: {
-          apikey: process.env.SUPABASE_SECRET_KEY,
-          Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}`
-        }
-      }
+      `${baseUrl}?id=eq.${orderId}&select=id,amount,payment_id,payment_status,player_id,package_name,delivery_status`,
+      { headers }
     );
 
     const orders = await orderResponse.json();
 
     if (!orderResponse.ok || !orders.length) {
-      console.error("Pedido não encontrado.");
       return res.sendStatus(500);
     }
 
@@ -271,47 +270,162 @@ app.post("/api/webhooks/mercadopago", async (req, res) => {
       Math.round(Number(payment.transaction_amount) * 100) !==
       Math.round(Number(order.amount) * 100)
     ) {
-      console.error("Valor do pagamento diferente do pedido.");
       return res.sendStatus(200);
     }
 
     if (order.payment_status === "approved") {
-      return res.sendStatus(
-        String(order.payment_id) === dataId ? 200 : 409
-      );
-    }
-
-    if (order.payment_status !== "pending" || order.payment_id) {
+      if (String(order.payment_id) !== dataId) {
+        return res.sendStatus(409);
+      }
+    } else if (
+      order.payment_status !== "pending" ||
+      order.payment_id
+    ) {
       return res.sendStatus(409);
     }
 
-    const updateResponse = await fetch(
-      `${process.env.SUPABASE_URL}/rest/v1/paid_orders?id=eq.${orderId}&payment_status=eq.pending&payment_id=is.null`,
-      {
-        method: "PATCH",
-        headers: {
-          apikey: process.env.SUPABASE_SECRET_KEY,
-          Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
-          "Content-Type": "application/json",
-          Prefer: "return=representation"
-        },
-        body: JSON.stringify({
-          payment_id: dataId,
-          payment_status: "approved"
-        })
-      }
-    );
+    if (order.delivery_status !== "pending") {
+      return res.sendStatus(200);
+    }
 
-    const updated = await updateResponse.json();
+    const claimUrl =
+      order.payment_status === "pending"
+        ? `${baseUrl}?id=eq.${orderId}&payment_status=eq.pending&payment_id=is.null&delivery_status=eq.pending`
+        : `${baseUrl}?id=eq.${orderId}&payment_status=eq.approved&payment_id=eq.${dataId}&delivery_status=eq.pending`;
 
-    if (!updateResponse.ok) {
-      console.error("Erro ao atualizar pedido.");
+    const claimBody =
+      order.payment_status === "pending"
+        ? {
+            payment_id: dataId,
+            payment_status: "approved",
+            delivery_status: "processing"
+          }
+        : {
+            delivery_status: "processing"
+          };
+
+    const claimResponse = await fetch(claimUrl, {
+      method: "PATCH",
+      headers: {
+        ...headers,
+        Prefer: "return=representation"
+      },
+      body: JSON.stringify(claimBody)
+    });
+
+    const claimed = await claimResponse.json();
+
+    if (!claimResponse.ok) {
       return res.sendStatus(500);
     }
 
-    if (!updated.length) {
-      return res.sendStatus(409);
+    if (!claimed.length) {
+      return res.sendStatus(200);
     }
+
+    const finishDelivery = async (body) => {
+      const response = await fetch(
+        `${baseUrl}?id=eq.${orderId}&delivery_status=eq.processing`,
+        {
+          method: "PATCH",
+          headers: {
+            ...headers,
+            Prefer: "return=minimal"
+          },
+          body: JSON.stringify(body)
+        }
+      );
+
+      if (!response.ok) {
+        console.error("Não foi possível registrar a entrega.");
+      }
+    };
+
+    const uid = String(order.player_id || "");
+
+    if (!/^\d{5,15}$/.test(uid)) {
+      await finishDelivery({
+        delivery_status: "failed",
+        delivery_error: "UID inválido."
+      });
+      return res.sendStatus(200);
+    }
+
+    if (!process.env.FREEFIRE_API_KEY) {
+      await finishDelivery({
+        delivery_status: "failed",
+        delivery_error: "Chave da API não configurada."
+      });
+      return res.sendStatus(200);
+    }
+
+    const params = new URLSearchParams({
+      region: "br",
+      uid
+    });
+
+    let likesResult;
+
+    try {
+      const likesResponse = await fetch(
+        `https://developers.freefirecommunity.com/api/v1/likes?${params}`,
+        {
+          method: "GET",
+          headers: {
+            "x-api-key": process.env.FREEFIRE_API_KEY,
+            "User-Agent":
+              "SANTTSLikes/1.0 (+https://santt-likes-41tz.onrender.com)"
+          },
+          signal: AbortSignal.timeout(30000)
+        }
+      );
+
+      likesResult = await likesResponse.json();
+
+      if (!likesResponse.ok) {
+        const uncertain = [502, 503, 504].includes(
+          likesResponse.status
+        );
+
+        await finishDelivery({
+          delivery_status: uncertain ? "unknown" : "failed",
+          delivery_error: `API Free Fire retornou HTTP ${likesResponse.status}.`
+        });
+
+        return res.sendStatus(200);
+      }
+    } catch (error) {
+      await finishDelivery({
+        delivery_status: "unknown",
+        delivery_error: "Resultado da chamada à API não confirmado. Não repetir automaticamente."
+      });
+
+      return res.sendStatus(200);
+    }
+
+    const result = likesResult?.response;
+    const delivered = Number(result?.LikesCreditedToAccount);
+
+    if (
+      likesResult?.status !== 1 ||
+      String(result?.UID) !== uid ||
+      !Number.isInteger(delivered) ||
+      delivered < 0
+    ) {
+      await finishDelivery({
+        delivery_status: "unknown",
+        delivery_error: "Resposta da API não pôde ser validada."
+      });
+
+      return res.sendStatus(200);
+    }
+
+    await finishDelivery({
+      delivery_status: "completed",
+      likes_delivered: delivered,
+      delivered_at: new Date().toISOString(),
+      delivery_error: null
+    });
 
     return res.sendStatus(200);
 
