@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -23,7 +24,9 @@
     .table-wrap { overflow-x: auto; }
   </style>
 </head>
-<body><script src="/admin.js" defer></script>
+<body>
+  <script src="/admin.js" defer></script>
+
   <header class="topbar">
     <a href="/" class="logo">SANTT’S <span>LIKES</span></a>
     <span class="online">● ADMINISTRAÇÃO</span>
@@ -39,9 +42,7 @@
     <section class="history">
       <h2>Solicitações grátis</h2>
       <p>Últimas 100 solicitações registradas.</p>
-
       <button id="refreshButton">ATUALIZAR PEDIDOS</button>
-
       <p id="adminFeedback">Carregando pedidos...</p>
 
       <div class="table-wrap">
@@ -55,6 +56,31 @@
             </tr>
           </thead>
           <tbody id="requestsList"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="history">
+      <h2>Pedidos pagos</h2>
+      <p>Últimos 100 pedidos realizados.</p>
+      <button id="refreshPaidButton">ATUALIZAR PEDIDOS PAGOS</button>
+      <p id="paidFeedback">Carregando pedidos pagos...</p>
+
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Jogador</th>
+              <th>Pacote</th>
+              <th>Valor</th>
+              <th>Pagamento</th>
+              <th>Entrega</th>
+              <th>Likes</th>
+              <th>Erro</th>
+            </tr>
+          </thead>
+          <tbody id="paidOrdersList"></tbody>
         </table>
       </div>
     </section>
@@ -74,27 +100,20 @@
         const response = await fetch("/api/admin/free-requests", {
           credentials: "same-origin"
         });
-
-        if (!response.ok) {
-          throw new Error("Não foi possível carregar os pedidos.");
-        }
-
         const data = await response.json();
 
-        if (!data.success) {
-          throw new Error("Erro ao consultar pedidos.");
+        if (!response.ok || !data.success) {
+          throw new Error("Não foi possível carregar as solicitações grátis.");
         }
 
         if (data.requests.length === 0) {
-          feedback.textContent = "Nenhum pedido registrado.";
+          feedback.textContent = "Nenhuma solicitação registrada.";
           return;
         }
 
         data.requests.forEach(request => {
           const row = document.createElement("tr");
-
-          const date = new Date(request.created_at);
-          const formattedDate = date.toLocaleString("pt-BR");
+          const formattedDate = new Date(request.created_at).toLocaleString("pt-BR");
 
           [
             request.id,
@@ -103,7 +122,7 @@
             request.status
           ].forEach(value => {
             const cell = document.createElement("td");
-            cell.textContent = value;
+            cell.textContent = value ?? "-";
             row.appendChild(cell);
           });
 
@@ -113,7 +132,6 @@
 
         feedback.textContent =
           `${data.requests.length} solicitação(ões) encontrada(s).`;
-
       } catch (error) {
         feedback.textContent = error.message;
       } finally {
@@ -121,8 +139,65 @@
       }
     }
 
+    const paidFeedback = document.getElementById("paidFeedback");
+    const paidList = document.getElementById("paidOrdersList");
+    const paidButton = document.getElementById("refreshPaidButton");
+
+    async function loadPaidOrders() {
+      paidButton.disabled = true;
+      paidFeedback.textContent = "Carregando pedidos pagos...";
+      paidList.replaceChildren();
+
+      try {
+        const response = await fetch("/api/admin/paid-orders", {
+          credentials: "same-origin"
+        });
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error("Não foi possível carregar os pedidos pagos.");
+        }
+
+        if (data.orders.length === 0) {
+          paidFeedback.textContent = "Nenhum pedido pago registrado.";
+          return;
+        }
+
+        data.orders.forEach(order => {
+          const row = document.createElement("tr");
+
+          [
+            order.id,
+            order.player_id,
+            order.package_name,
+            `R$ ${Number(order.amount).toFixed(2)}`,
+            order.payment_status,
+            order.delivery_status || "Pendente",
+            order.likes_delivered ?? 0,
+            order.delivery_error || "-"
+          ].forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = value ?? "-";
+            row.appendChild(cell);
+          });
+
+          paidList.appendChild(row);
+        });
+
+        paidFeedback.textContent =
+          `${data.orders.length} pedido(s) encontrado(s).`;
+      } catch (error) {
+        paidFeedback.textContent = error.message;
+      } finally {
+        paidButton.disabled = false;
+      }
+    }
+
     button.addEventListener("click", loadRequests);
+    paidButton.addEventListener("click", loadPaidOrders);
+
     loadRequests();
+    loadPaidOrders();
   </script>
 </body>
 </html>
