@@ -16,6 +16,37 @@
 </header>
 
   <main>
+    <section class="request-panel" id="accountPanel">
+  <h2>MINHA CONTA</h2>
+  <p>Crie sua conta ou entre para acompanhar suas compras.</p>
+
+  <form id="registerForm">
+    <h3>Criar conta</h3>
+    <label for="registerName">Nome</label>
+    <input id="registerName" type="text" placeholder="Seu nome" required>
+
+    <label for="registerEmail">E-mail</label>
+    <input id="registerEmail" type="email" placeholder="Seu e-mail" required>
+
+    <label for="registerPassword">Senha</label>
+    <input id="registerPassword" type="password" minlength="6" placeholder="Mínimo de 6 caracteres" required>
+
+    <button type="submit">CRIAR CONTA</button>
+  </form>
+
+  <form id="loginForm">
+    <h3>Já tenho conta</h3>
+    <label for="loginEmail">E-mail</label>
+    <input id="loginEmail" type="email" placeholder="Seu e-mail" required>
+
+    <label for="loginPassword">Senha</label>
+    <input id="loginPassword" type="password" placeholder="Sua senha" required>
+
+    <button type="submit">ENTRAR</button>
+  </form>
+
+  <p id="accountFeedback" role="status"></p>
+</section>
     <section class="hero">
       <span class="tag">FREE FIRE • CENTRAL DE LIKES</span>
       <h1>SEUS LIKES,<br><span>EM OUTRO NÍVEL.</span></h1>
