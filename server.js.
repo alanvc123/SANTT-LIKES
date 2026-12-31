@@ -520,6 +520,7 @@ app.post("/api/create-payment", requireUser, async (req, res) => {
             email: email
           },
           external_reference: `santts_${orderId}`,
+          statement_descriptor: "SANTTS LIKES",
           notification_url:
             "https://santt-likes-41tz.onrender.com/api/webhooks/mercadopago",
           back_urls: {
