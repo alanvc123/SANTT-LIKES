@@ -652,7 +652,7 @@ app.get("/api/admin/free-requests", adminAuth, async (req, res) => {
   const { status } = req.body;
   const id = req.params.id;
 
-  const allowed = ["pending", "processing", "completed", "rejected"];
+  const allowed = ["pending", "processing", "rejected"];
 
   if (!/^\d+$/.test(id) || !allowed.includes(status)) {
     return res.status(400).json({
@@ -662,16 +662,48 @@ app.get("/api/admin/free-requests", adminAuth, async (req, res) => {
   }
 
   try {
+    const baseUrl =
+      `${process.env.SUPABASE_URL}/rest/v1/free_requests`;
+
+    const headers = {
+      "apikey": process.env.SUPABASE_SECRET_KEY,
+      "Authorization": `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
+      "Content-Type": "application/json",
+      "Prefer": "return=representation"
+    };
+
+    const currentResponse = await fetch(
+      `${baseUrl}?id=eq.${id}&select=id,status,delivery_attempted_at,delivered_at`,
+      { headers }
+    );
+
+    const current = await currentResponse.json();
+
+    if (!currentResponse.ok || !current.length) {
+      return res.status(404).json({
+        success: false,
+        message: "Pedido não encontrado."
+      });
+    }
+
+    const request = current[0];
+
+    if (
+      request.delivery_attempted_at ||
+      request.delivered_at ||
+      request.status === "completed"
+    ) {
+      return res.status(409).json({
+        success: false,
+        message: "Este pedido já teve tentativa de envio ou foi concluído. O status não pode ser alterado."
+      });
+    }
+
     const response = await fetch(
-      `${process.env.SUPABASE_URL}/rest/v1/free_requests?id=eq.${id}`,
+      `${baseUrl}?id=eq.${id}&delivery_attempted_at=is.null&delivered_at=is.null&status=eq.${request.status}`,
       {
         method: "PATCH",
-        headers: {
-          "apikey": process.env.SUPABASE_SECRET_KEY,
-          "Authorization": `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
-          "Content-Type": "application/json",
-          "Prefer": "return=representation"
-        },
+        headers,
         body: JSON.stringify({ status })
       }
     );
@@ -679,16 +711,21 @@ app.get("/api/admin/free-requests", adminAuth, async (req, res) => {
     const result = await response.json();
 
     if (!response.ok || result.length === 0) {
-      return res.status(400).json({
+      return res.status(409).json({
         success: false,
-        message: "Não foi possível atualizar."
+        message: "Não foi possível atualizar. O pedido pode ter sido alterado."
       });
     }
 
-    res.json({ success: true, request: result[0] });
+    return res.json({
+      success: true,
+      request: result[0]
+    });
 
   } catch (error) {
-    res.status(500).json({
+    console.error("Erro ao atualizar pedido:", error);
+
+    return res.status(500).json({
       success: false,
       message: "Erro interno."
     });
@@ -739,16 +776,41 @@ app.post("/api/admin/free-requests/:id/send", adminAuth, async (req, res) => {
     });
   }
 
+  if (!process.env.FREEFIRE_API_KEY) {
+    return res.status(503).json({
+      success: false,
+      message: "Chave da API não configurada."
+    });
+  }
+
+  const headers = {
+    "apikey": process.env.SUPABASE_SECRET_KEY,
+    "Authorization": `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
+    "Content-Type": "application/json"
+  };
+
+  const saveError = async (message) => {
+    try {
+      await fetch(
+        `${process.env.SUPABASE_URL}/rest/v1/free_requests?id=eq.${id}`,
+        {
+          method: "PATCH",
+          headers,
+          body: JSON.stringify({ delivery_error: message })
+        }
+      );
+    } catch (error) {
+      console.error("Erro ao registrar falha:", error);
+    }
+  };
+
   try {
-    // Reserva a tentativa: impede cliques duplicados.
     const claim = await fetch(
       `${process.env.SUPABASE_URL}/rest/v1/free_requests?id=eq.${id}&status=eq.processing&delivery_attempted_at=is.null`,
       {
         method: "PATCH",
         headers: {
-          "apikey": process.env.SUPABASE_SECRET_KEY,
-          "Authorization": `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
-          "Content-Type": "application/json",
+          ...headers,
           "Prefer": "return=representation"
         },
         body: JSON.stringify({
@@ -758,19 +820,33 @@ app.post("/api/admin/free-requests/:id/send", adminAuth, async (req, res) => {
       }
     );
 
+    if (!claim.ok) {
+      throw new Error("Não foi possível reservar o pedido no banco.");
+    }
+
     const claimed = await claim.json();
 
-    if (!claim.ok || !Array.isArray(claimed) || claimed.length === 0) {
+    if (!Array.isArray(claimed) || claimed.length === 0) {
       return res.status(409).json({
         success: false,
         message: "Pedido não está aprovado ou já teve uma tentativa de envio."
       });
     }
 
-    const playerId = claimed[0].player_id;
+    const playerId = String(claimed[0].player_id || "");
 
-    // Uma única chamada à API real.
-    const url = new URL("https://developers.freefirecommunity.com/api/v1/likes");
+    if (!/^\d{5,15}$/.test(playerId)) {
+      await saveError("UID inválido.");
+      return res.status(400).json({
+        success: false,
+        message: "UID do jogador inválido."
+      });
+    }
+
+    const url = new URL(
+      "https://developers.freefirecommunity.com/api/v1/likes"
+    );
+
     url.searchParams.set("region", "br");
     url.searchParams.set("uid", playerId);
 
@@ -789,43 +865,35 @@ app.post("/api/admin/free-requests/:id/send", adminAuth, async (req, res) => {
 
       apiData = await apiResponse.json();
     } catch (error) {
-      throw new Error("Não foi possível confirmar a resposta da API. Não tente enviar novamente.");
-    }
+      const message =
+        "Resultado da API não confirmado. Não tente enviar novamente automaticamente.";
 
-    const result = apiData?.response;
-const likes = Number(result?.LikesCreditedToAccount);
-
-if (
-  apiData?.status !== 1 ||
-  String(result?.UID) !== playerId ||
-  !Number.isInteger(likes) ||
-  likes <= 0
-) {
-  throw new Error("A API não confirmou a entrega dos Likes.");
-}
-
-    if (!apiResponse.ok || !Number.isFinite(likes) || likes <= 0) {
-      const message = `API HTTP ${apiResponse.status}: ${JSON.stringify(apiData).slice(0, 800)}`;
-
-      await fetch(
-        `${process.env.SUPABASE_URL}/rest/v1/free_requests?id=eq.${id}`,
-        {
-          method: "PATCH",
-          headers: {
-            "apikey": process.env.SUPABASE_SECRET_KEY,
-            "Authorization": `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            status: "failed",
-            delivery_error: message
-          })
-        }
-      );
+      await saveError(message);
 
       return res.status(502).json({
         success: false,
-        message: "A API não confirmou a entrega. A tentativa foi registrada e não será repetida automaticamente."
+        message
+      });
+    }
+
+    const result = apiData?.response;
+    const likes = Number(result?.LikesCreditedToAccount);
+
+    if (
+      !apiResponse.ok ||
+      apiData?.status !== 1 ||
+      String(result?.UID) !== playerId ||
+      !Number.isInteger(likes) ||
+      likes <= 0
+    ) {
+      const message =
+        `API não confirmou a entrega. HTTP ${apiResponse.status}. Não repetir automaticamente.`;
+
+      await saveError(message);
+
+      return res.status(502).json({
+        success: false,
+        message
       });
     }
 
@@ -833,11 +901,7 @@ if (
       `${process.env.SUPABASE_URL}/rest/v1/free_requests?id=eq.${id}`,
       {
         method: "PATCH",
-        headers: {
-          "apikey": process.env.SUPABASE_SECRET_KEY,
-          "Authorization": `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
-          "Content-Type": "application/json"
-        },
+        headers,
         body: JSON.stringify({
           status: "completed",
           likes_delivered: likes,
@@ -848,7 +912,12 @@ if (
     );
 
     if (!update.ok) {
-      throw new Error("Likes enviados, mas não foi possível atualizar o banco. Não tente enviar novamente.");
+      console.error("API confirmou os Likes, mas o banco não atualizou.");
+
+      return res.status(500).json({
+        success: false,
+        message: "A API confirmou os Likes, mas o banco não atualizou. Não tente enviar novamente."
+      });
     }
 
     return res.json({
