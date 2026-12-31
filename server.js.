@@ -694,6 +694,41 @@ app.get("/api/admin/free-requests", adminAuth, async (req, res) => {
     });
   }
 });
+app.get("/api/admin/paid-orders", adminAuth, async (req, res) => {
+  try {
+    const response = await fetch(
+      `${process.env.SUPABASE_URL}/rest/v1/paid_orders?select=id,player_id,package_name,amount,payment_status,payment_id,delivery_status,likes_delivered,delivery_error,created_at&order=id.desc&limit=100`,
+      {
+        headers: {
+          apikey: process.env.SUPABASE_SECRET_KEY,
+          Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}`
+        }
+      }
+    );
+
+    const orders = await response.json();
+
+    if (!response.ok) {
+      console.error("Erro ao consultar pedidos pagos:", orders);
+      return res.status(500).json({
+        success: false,
+        message: "Erro ao consultar pedidos."
+      });
+    }
+
+    return res.json({
+      success: true,
+      orders
+    });
+
+  } catch (error) {
+    console.error("Erro:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Erro interno."
+    });
+  }
+});
 app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
