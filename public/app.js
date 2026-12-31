@@ -215,5 +215,7 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
     return;
   }
 
-  message.textContent = "Login realizado com sucesso!";
+  message.textContent = "Login realizado! Você está conectado.";
+document.getElementById("loginForm").style.display = "none";
+document.getElementById("registerForm").style.display = "none";
 });
