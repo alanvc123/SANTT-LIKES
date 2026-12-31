@@ -60,6 +60,13 @@ Object.entries(statuses).forEach(([value, label]) => {
 });
 
 select.value = request.status;
+if (
+  request.status === "completed" ||
+  request.delivery_attempted_at ||
+  request.delivered_at
+) {
+  select.disabled = true;
+}
 
 select.addEventListener("change", async () => {
   const previousStatus = request.status;
