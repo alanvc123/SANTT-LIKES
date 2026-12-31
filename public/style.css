@@ -216,3 +216,44 @@ footer strong {
     padding: 23px;
   }
 }
+.menu-toggle {
+  background: #00c853;
+  color: #000;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 22px;
+  cursor: pointer;
+  margin-left: auto;
+}
+
+.side-menu {
+  position: absolute;
+  top: 65px;
+  right: 15px;
+  width: 220px;
+  background: #111;
+  border: 1px solid #00c853;
+  border-radius: 12px;
+  padding: 12px;
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  z-index: 9999;
+}
+
+.side-menu.active {
+  display: flex;
+}
+
+.side-menu a {
+  color: white;
+  text-decoration: none;
+  padding: 13px;
+  border-radius: 8px;
+}
+
+.side-menu a:hover {
+  background: #202020;
+  color: #00c853;
+}
