@@ -78,6 +78,7 @@
               <th>Entrega</th>
               <th>Likes</th>
               <th>Erro</th>
+              <th>Ação</th>
             </tr>
           </thead>
           <tbody id="paidOrdersList"></tbody>
@@ -143,55 +144,107 @@
     const paidList = document.getElementById("paidOrdersList");
     const paidButton = document.getElementById("refreshPaidButton");
 
-    async function loadPaidOrders() {
-      paidButton.disabled = true;
-      paidFeedback.textContent = "Carregando pedidos pagos...";
-      paidList.replaceChildren();
+    
+async function loadPaidOrders() {
+  paidButton.disabled = true;
+  paidFeedback.textContent = "Carregando pedidos pagos...";
+  paidList.replaceChildren();
 
-      try {
-        const response = await fetch("/api/admin/paid-orders", {
-          credentials: "same-origin"
-        });
-        const data = await response.json();
+  try {
+    const response = await fetch("/api/admin/paid-orders", {
+      credentials: "same-origin"
+    });
+    const data = await response.json();
 
-        if (!response.ok || !data.success) {
-          throw new Error("Não foi possível carregar os pedidos pagos.");
-        }
-
-        if (data.orders.length === 0) {
-          paidFeedback.textContent = "Nenhum pedido pago registrado.";
-          return;
-        }
-
-        data.orders.forEach(order => {
-          const row = document.createElement("tr");
-
-          [
-            order.id,
-            order.player_id,
-            order.package_name,
-            `R$ ${Number(order.amount).toFixed(2)}`,
-            order.payment_status,
-            order.delivery_status || "Pendente",
-            order.likes_delivered ?? 0,
-            order.delivery_error || "-"
-          ].forEach(value => {
-            const cell = document.createElement("td");
-            cell.textContent = value ?? "-";
-            row.appendChild(cell);
-          });
-
-          paidList.appendChild(row);
-        });
-
-        paidFeedback.textContent =
-          `${data.orders.length} pedido(s) encontrado(s).`;
-      } catch (error) {
-        paidFeedback.textContent = error.message;
-      } finally {
-        paidButton.disabled = false;
-      }
+    if (!response.ok || !data.success) {
+      throw new Error("Não foi possível carregar os pedidos pagos.");
     }
+
+    if (data.orders.length === 0) {
+      paidFeedback.textContent = "Nenhum pedido pago registrado.";
+      return;
+    }
+
+    data.orders.forEach(order => {
+      const row = document.createElement("tr");
+
+      [
+        order.id,
+        order.player_id,
+        order.package_name,
+        `R$ ${Number(order.amount).toFixed(2)}`,
+        order.payment_status,
+        order.delivery_status || "Pendente",
+        order.likes_delivered ?? 0,
+        order.delivery_error || "-"
+      ].forEach(value => {
+        const cell = document.createElement("td");
+        cell.textContent = value ?? "-";
+        row.appendChild(cell);
+      });
+
+      const actionCell = document.createElement("td");
+
+      if (
+        order.payment_status === "approved" &&
+        order.delivery_status === "failed" &&
+        order.delivery_error === "API Free Fire retornou HTTP 402."
+      ) {
+        const button = document.createElement("button");
+        button.textContent = "REPROCESSAR";
+
+        button.addEventListener("click", async () => {
+          if (!confirm(`Confirma o reprocessamento do pedido ${order.id}?`)) {
+            return;
+          }
+
+          button.disabled = true;
+          button.textContent = "PROCESSANDO...";
+
+          try {
+            const result = await fetch(
+              `/api/admin/paid-orders/${order.id}/reprocess`,
+              {
+                method: "POST",
+                credentials: "same-origin"
+              }
+            );
+
+            const resultData = await result.json();
+
+            if (!result.ok || !resultData.success) {
+              throw new Error(resultData.message || "Falha no reprocessamento.");
+            }
+
+            alert(`Entrega confirmada: ${resultData.likes_delivered} likes.`);
+            await loadPaidOrders();
+
+          } catch (error) {
+            alert(error.message);
+            button.disabled = false;
+            button.textContent = "REPROCESSAR";
+          }
+        });
+
+        actionCell.appendChild(button);
+      } else {
+        actionCell.textContent = "-";
+      }
+
+      row.appendChild(actionCell);
+      paidList.appendChild(row);
+    });
+
+    paidFeedback.textContent =
+      `${data.orders.length} pedido(s) encontrado(s).`;
+
+  } catch (error) {
+    paidFeedback.textContent = error.message;
+  } finally {
+    paidButton.disabled = false;
+  }
+}
+
 
     button.addEventListener("click", loadRequests);
     paidButton.addEventListener("click", loadPaidOrders);
