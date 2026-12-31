@@ -27,7 +27,8 @@
   <a href="#" data-page="aboutPage">🛡️ Sobre a loja</a>
 </nav>
   <main>
-    <section class="request-panel" id="accountPanel">
+    <div id="accountPage" class="page" hidden>
+<section class="request-panel" id="accountPanel">
   <h2>MINHA CONTA</h2>
   <p>Crie sua conta ou entre para acompanhar suas compras.</p>
 
@@ -58,13 +59,17 @@
 
   <p id="accountFeedback" role="status"></p>
 
-<div id="accountHistory">
-  <h3>MEU HISTÓRICO DE COMPRAS</h3>
-  <p id="historyFeedback">Entre na sua conta para visualizar seus pedidos.</p>
-  <div id="historyList"></div>
-</div>
 </section>
-    <section class="hero">
+      </div>
+    <div id="historyPage" class="page" hidden>
+  <section class="history">
+    <h2>HISTÓRICO DE COMPRAS</h2>
+    <p id="historyFeedback">Entre na sua conta para visualizar seus pedidos.</p>
+    <div id="historyList"></div>
+  </section>
+</div>
+    <div id="homePage" class="page">
+<section class="hero">
       <span class="tag">FREE FIRE • CENTRAL DE LIKES</span>
       <h1>SEUS LIKES,<br><span>EM OUTRO NÍVEL.</span></h1>
       <p>Escolha seu serviço e acompanhe suas solicitações.</p>
@@ -152,20 +157,34 @@
 
       <p id="feedback" role="status"></p>
     </section>
-
-    <section class="history" id="howItWorks">
+    </div>
+    <div id="howPage" class="page" hidden>
+<section class="history" id="howItWorks">
       <h2>Como funciona?</h2>
       <p>Escolha uma modalidade, informe seu ID e acompanhe o status do pedido.</p>
       <p class="notice">Os envios reais serão ativados após a integração e validação do fornecedor de likes.</p>
-    </section>
+        </section>
+    </div>
+
+    <div id="supportPage" class="page" hidden>
+      <section class="history">
+        <h2>SUPORTE</h2>
+        <p>Precisa de ajuda com seu pedido?</p>
+        <a href="https://discord.gg/zgC7fksK7" target="_blank" rel="noopener noreferrer">
+          FALAR COM O SUPORTE NO DISCORD
+        </a>
+      </section>
+    </div>
+
+    <div id="aboutPage" class="page" hidden>
+      <section class="history">
+        <h2>SOBRE A LOJA</h2>
+        <strong>SANTT’S LIKES</strong>
+        <p>Plataforma independente para a comunidade Free Fire.</p>
+        <small>Não somos afiliados à Garena.</small>
+      </section>
+    </div>
   </main>
-
-  <footer id="about">
-    <strong>SANTT’S LIKES</strong>
-    <p>Plataforma independente para a comunidade Free Fire.</p>
-    <small>Não somos afiliados à Garena.</small>
-  </footer>
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/app.js"></script>
 </body>
