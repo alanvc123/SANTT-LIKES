@@ -863,3 +863,85 @@ footer strong {
     transition-duration: .01ms !important;
   }
 }
+/* =========================================
+   NAVEGAÇÃO INFERIOR
+   ========================================= */
+
+body {
+  padding-bottom: 88px;
+}
+
+.bottom-nav {
+  position: fixed;
+  z-index: 3000;
+  left: 0;
+  right: 0;
+  bottom: 0;
+
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+
+  min-height: 76px;
+  padding: 9px 8px max(9px, env(safe-area-inset-bottom));
+
+  background: rgba(10, 15, 12, .96);
+  border-top: 1px solid rgba(25, 223, 131, .18);
+
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+
+  width: 100%;
+  min-height: 56px;
+  padding: 5px 2px;
+
+  color: #85928a;
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+
+  cursor: pointer;
+  transition: color .2s ease, background .2s ease;
+}
+
+.nav-item span {
+  font-size: 23px;
+  line-height: 1;
+}
+
+.nav-item small {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.nav-item.active {
+  color: var(--green);
+  background: rgba(25, 223, 131, .08);
+}
+
+.nav-item:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+#settingsPage .history button {
+  margin-top: 12px;
+}
+
+@media (max-width: 380px) {
+  .nav-item small {
+    font-size: 9px;
+  }
+
+  .nav-item span {
+    font-size: 21px;
+  }
+}
