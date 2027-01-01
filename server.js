@@ -224,7 +224,7 @@ app.post("/api/webhooks/mercadopago", async (req, res) => {
     ) {
       return res.sendStatus(401);
     }
-
+   console.log("ASSINATURA DO WEBHOOK VALIDADA", { dataId });
     const paymentResponse = await fetch(
       `https://api.mercadopago.com/v1/payments/${encodeURIComponent(dataId)}`,
       {
@@ -235,7 +235,11 @@ app.post("/api/webhooks/mercadopago", async (req, res) => {
     );
 
     const payment = await paymentResponse.json();
-
+    console.log("PAGAMENTO CONSULTADO", {
+  id: payment.id,
+  status: payment.status,
+  external_reference: payment.external_reference
+});
     if (!paymentResponse.ok) {
       return res.sendStatus(502);
     }
@@ -255,7 +259,10 @@ app.post("/api/webhooks/mercadopago", async (req, res) => {
     if (!match || payment.currency_id !== "BRL") {
       return res.sendStatus(200);
     }
-
+   console.log("PAGAMENTO APROVADO E REFERENCIA VALIDADA", {
+  orderId: match[1],
+  amount: payment.transaction_amount
+});
     const orderId = match[1];
 
     const baseUrl =
@@ -279,7 +286,12 @@ app.post("/api/webhooks/mercadopago", async (req, res) => {
     }
 
     const order = orders[0];
-
+    console.log("PEDIDO ENCONTRADO NO SUPABASE", {
+  orderId: order.id,
+  payment_status: order.payment_status,
+  delivery_status: order.delivery_status,
+  payment_id: order.payment_id
+});
     if (
       Math.round(Number(payment.transaction_amount) * 100) !==
       Math.round(Number(order.amount) * 100)
