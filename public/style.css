@@ -257,3 +257,77 @@ footer strong {
   background: #202020;
   color: #00c853;
 }
+
+/* HISTÓRICO DE COMPRAS */
+#historyList {
+  display: grid;
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.order-card {
+  background: #080d18;
+  border: 1px solid #26364d;
+  border-left: 4px solid var(--green);
+  border-radius: 13px;
+  padding: 18px;
+}
+
+.order-card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.order-card-heading h3 {
+  font-size: 15px;
+  color: white;
+}
+
+.order-card p {
+  margin-bottom: 9px;
+  font-size: 13px;
+}
+
+.order-status {
+  display: inline-block;
+  padding: 7px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.order-status.pending {
+  color: #f5c66c;
+  background: #3a2d14;
+}
+
+.order-status.approved {
+  color: #20e58a;
+  background: #123b2b;
+}
+
+.order-status.processing {
+  color: #75baff;
+  background: #142d47;
+}
+
+.order-status.completed {
+  color: #20e58a;
+  background: #123b2b;
+}
+
+.order-status.failed {
+  color: #ff7777;
+  background: #421d25;
+}
+
+.order-amount {
+  display: block;
+  color: var(--green);
+  font-size: 20px;
+  margin-top: 14px;
+}
