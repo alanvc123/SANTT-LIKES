@@ -4,25 +4,38 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Painel Admin | SANTT'S LIKES</title>
+  <meta name="theme-color" content="#080d18">
+  <title>Painel Admin | SANTT IMPORTS</title>
   <link rel="stylesheet" href="/style.css">
+
   <style>
+    [hidden] {
+      display: none !important;
+    }
+
     .admin-table {
       width: 100%;
       border-collapse: collapse;
       margin-top: 20px;
       font-size: 13px;
     }
+
     .admin-table th,
     .admin-table td {
       padding: 12px 8px;
       border-bottom: 1px solid #24334a;
       text-align: left;
     }
-    .admin-table th { color: #20e58a; }
-    .status { color: #f5c66c; }
-    .table-wrap { overflow-x: auto; }
-        .admin-dashboard {
+
+    .admin-table th {
+      color: #20e58a;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .admin-dashboard {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
@@ -49,30 +62,83 @@
       color: #20e58a;
       font-size: 25px;
     }
+
+    #visitorsList {
+      margin-top: 15px;
+      overflow-wrap: anywhere;
+    }
+
+    #visitorsList p {
+      padding: 12px;
+      margin: 8px 0;
+      background: #111a2b;
+      border: 1px solid #24334a;
+      border-radius: 8px;
+    }
+
+    #checkPlayerResult {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    #adminNavigation {
+      position: sticky;
+      bottom: 0;
+      z-index: 1000;
+    }
+
+    .admin-page {
+      scroll-margin-top: 15px;
+    }
   </style>
 </head>
+
 <body>
   <script src="/admin.js" defer></script>
 
   <header class="topbar">
-    <a href="/" class="logo">SANTT’S <span>LIKES</span></a>
+    <a href="/" class="logo">SANTT <span>IMPORTS</span></a>
     <span class="online">● ADMINISTRAÇÃO</span>
   </header>
-  <section class="admin-card" style="margin:20px;">
-  <h2>👥 VISITANTES DO SITE</h2>
-  <p>Nomes registrados na primeira visita.</p>
-  <button type="button" id="loadVisitors">ATUALIZAR VISITANTES</button>
-  <div id="visitorsList">Clique em atualizar para consultar.</div>
-</section>
+
   <main>
     <section class="hero">
       <span class="tag">ÁREA RESTRITA</span>
       <h1>PAINEL <span>ADMIN</span></h1>
-      <p>Gerenciamento da plataforma SANTT’S LIKES.</p>
+      <p>Gerenciamento da plataforma SANTT IMPORTS.</p>
     </section>
-        <section class="history">
+
+    <nav class="bottom-nav" id="adminNavigation">
+      <button type="button" class="nav-item active" data-admin-page="overviewSection">
+        <span>⌂</span>
+        <small>Início</small>
+      </button>
+
+      <button type="button" class="nav-item" data-admin-page="visitorsSection">
+        <span>👥</span>
+        <small>Visitantes</small>
+      </button>
+
+      <button type="button" class="nav-item" data-admin-page="requestsSection">
+        <span>🎁</span>
+        <small>Grátis</small>
+      </button>
+
+      <button type="button" class="nav-item" data-admin-page="paidOrdersSection">
+        <span>💳</span>
+        <small>Pagos</small>
+      </button>
+
+      <button type="button" class="nav-item" data-admin-page="checkPlayerSection">
+        <span>🔎</span>
+        <small>Jogador</small>
+      </button>
+    </nav>
+
+    <!-- INÍCIO -->
+    <section class="history admin-page" id="overviewSection">
       <h2>Resumo da loja</h2>
-      <p>Indicadores gerais da SANTT'S LIKES.</p>
+      <p>Indicadores gerais da SANTT IMPORTS.</p>
 
       <div class="admin-dashboard">
         <div class="dashboard-card">
@@ -96,13 +162,34 @@
         </div>
       </div>
 
-      <button id="refreshDashboardButton">ATUALIZAR INDICADORES</button>
+      <button type="button" id="refreshDashboardButton">
+        ATUALIZAR INDICADORES
+      </button>
+
       <p id="dashboardFeedback">Carregando indicadores...</p>
     </section>
-    <section class="history">
+
+    <!-- VISITANTES -->
+    <section class="history admin-page" id="visitorsSection" hidden>
+      <h2>👥 VISITANTES DO SITE</h2>
+      <p>Nomes registrados na primeira visita.</p>
+
+      <button type="button" id="loadVisitors">
+        ATUALIZAR VISITANTES
+      </button>
+
+      <div id="visitorsList">Carregando visitantes...</div>
+    </section>
+
+    <!-- SOLICITAÇÕES GRÁTIS -->
+    <section class="history admin-page" id="requestsSection" hidden>
       <h2>Solicitações grátis</h2>
       <p>Últimas 100 solicitações registradas.</p>
-      <button id="refreshButton">ATUALIZAR PEDIDOS</button>
+
+      <button type="button" id="refreshButton">
+        ATUALIZAR PEDIDOS
+      </button>
+
       <p id="adminFeedback">Carregando pedidos...</p>
 
       <div class="table-wrap">
@@ -119,27 +206,16 @@
         </table>
       </div>
     </section>
-   <section class="history">
-  <h2>Consultar jogador Free Fire</h2>
-  <p>Consulta informações do jogador sem enviar likes.</p>
 
-  <input
-    type="text"
-    id="checkPlayerUID"
-    placeholder="Digite o UID do jogador"
-    inputmode="numeric"
-  >
-
-  <button type="button" id="checkPlayerButton">
-    CONSULTAR UID
-  </button>
-
-  <pre id="checkPlayerResult"></pre>
-</section>
-    <section class="history">
+    <!-- PEDIDOS PAGOS -->
+    <section class="history admin-page" id="paidOrdersSection" hidden>
       <h2>Pedidos pagos</h2>
       <p>Últimos 100 pedidos realizados.</p>
-      <button id="refreshPaidButton">ATUALIZAR PEDIDOS PAGOS</button>
+
+      <button type="button" id="refreshPaidButton">
+        ATUALIZAR PEDIDOS PAGOS
+      </button>
+
       <p id="paidFeedback">Carregando pedidos pagos...</p>
 
       <div class="table-wrap">
@@ -161,196 +237,270 @@
         </table>
       </div>
     </section>
+
+    <!-- CONSULTAR JOGADOR -->
+    <section class="history admin-page" id="checkPlayerSection" hidden>
+      <h2>Consultar jogador Free Fire</h2>
+      <p>Consulta informações do jogador sem enviar likes.</p>
+
+      <input
+        type="text"
+        id="checkPlayerUID"
+        placeholder="Digite o UID do jogador"
+        inputmode="numeric"
+      >
+
+      <button type="button" id="checkPlayerButton">
+        CONSULTAR UID
+      </button>
+
+      <pre id="checkPlayerResult"></pre>
+    </section>
   </main>
 
   <script>
-   
+    // NAVEGAÇÃO DO PAINEL
+    const adminNavButtons = document.querySelectorAll(
+      "[data-admin-page]"
+    );
+
+    const adminPages = document.querySelectorAll(
+      ".admin-page"
+    );
+
+    function showAdminPage(pageId) {
+      const target = document.getElementById(pageId);
+
+      if (!target || !target.classList.contains("admin-page")) {
+        return;
+      }
+
+      adminPages.forEach(page => {
+        page.hidden = page.id !== pageId;
+      });
+
+      adminNavButtons.forEach(button => {
+        const active = button.dataset.adminPage === pageId;
+
+        button.classList.toggle("active", active);
+        button.setAttribute(
+          "aria-current",
+          active ? "page" : "false"
+        );
+      });
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
+    }
+
+    adminNavButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        showAdminPage(button.dataset.adminPage);
+      });
+    });
+
+    // PEDIDOS PAGOS
     const paidFeedback = document.getElementById("paidFeedback");
     const paidList = document.getElementById("paidOrdersList");
     const paidButton = document.getElementById("refreshPaidButton");
-  
-    
-async function loadPaidOrders() {
-  paidButton.disabled = true;
-  paidFeedback.textContent = "Carregando pedidos pagos...";
-  paidList.replaceChildren();
 
-  try {
-    const response = await fetch("/api/admin/paid-orders", {
-      credentials: "same-origin"
-    });
-    const data = await response.json();
+    async function loadPaidOrders() {
+      paidButton.disabled = true;
+      paidFeedback.textContent = "Carregando pedidos pagos...";
+      paidList.replaceChildren();
 
-    if (!response.ok || !data.success) {
-      throw new Error("Não foi possível carregar os pedidos pagos.");
-    }
-
-    if (data.orders.length === 0) {
-      paidFeedback.textContent = "Nenhum pedido pago registrado.";
-      return;
-    }
-
-    data.orders.forEach(order => {
-      const row = document.createElement("tr");
-
-      [
-        order.id,
-        order.player_id,
-        order.package_name,
-        `R$ ${Number(order.amount).toFixed(2)}`,
-        order.payment_status,
-        order.delivery_status || "Pendente",
-        order.likes_delivered ?? 0,
-        order.delivery_error || "-"
-      ].forEach(value => {
-        const cell = document.createElement("td");
-        cell.textContent = value ?? "-";
-        row.appendChild(cell);
-      });
-
-      const actionCell = document.createElement("td");
-
-      if (
-        order.payment_status === "approved" &&
-        order.delivery_status === "failed" &&
-        order.delivery_error === "API Free Fire retornou HTTP 402."
-      ) {
-        const button = document.createElement("button");
-        button.textContent = "REPROCESSAR";
-
-        button.addEventListener("click", async () => {
-          if (!confirm(`Confirma o reprocessamento do pedido ${order.id}?`)) {
-            return;
-          }
-
-          button.disabled = true;
-          button.textContent = "PROCESSANDO...";
-
-          try {
-            const result = await fetch(
-              `/api/admin/paid-orders/${order.id}/reprocess`,
-              {
-                method: "POST",
-                credentials: "same-origin"
-              }
-            );
-
-            const resultData = await result.json();
-
-            if (!result.ok || !resultData.success) {
-              throw new Error(resultData.message || "Falha no reprocessamento.");
-            }
-
-            alert(`Entrega confirmada: ${resultData.likes_delivered} likes.`);
-            await loadPaidOrders();
-
-          } catch (error) {
-            alert(error.message);
-            button.disabled = false;
-            button.textContent = "REPROCESSAR";
-          }
+      try {
+        const response = await fetch("/api/admin/paid-orders", {
+          credentials: "same-origin"
         });
 
-        actionCell.appendChild(button);
-      } else {
-        actionCell.textContent = "-";
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error("Não foi possível carregar os pedidos pagos.");
+        }
+
+        if (data.orders.length === 0) {
+          paidFeedback.textContent = "Nenhum pedido pago registrado.";
+          return;
+        }
+
+        data.orders.forEach(order => {
+          const row = document.createElement("tr");
+
+          [
+            order.id,
+            order.player_id,
+            order.package_name,
+            `R$ ${Number(order.amount).toFixed(2)}`,
+            order.payment_status,
+            order.delivery_status || "Pendente",
+            order.likes_delivered ?? 0,
+            order.delivery_error || "-"
+          ].forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = value ?? "-";
+            row.appendChild(cell);
+          });
+
+          const actionCell = document.createElement("td");
+
+          if (
+            order.payment_status === "approved" &&
+            order.delivery_status === "failed" &&
+            order.delivery_error === "API Free Fire retornou HTTP 402."
+          ) {
+            const button = document.createElement("button");
+            button.textContent = "REPROCESSAR";
+
+            button.addEventListener("click", async () => {
+              if (!confirm(`Confirma o reprocessamento do pedido ${order.id}?`)) {
+                return;
+              }
+
+              button.disabled = true;
+              button.textContent = "PROCESSANDO...";
+
+              try {
+                const result = await fetch(
+                  `/api/admin/paid-orders/${order.id}/reprocess`,
+                  {
+                    method: "POST",
+                    credentials: "same-origin"
+                  }
+                );
+
+                const resultData = await result.json();
+
+                if (!result.ok || !resultData.success) {
+                  throw new Error(
+                    resultData.message || "Falha no reprocessamento."
+                  );
+                }
+
+                alert(
+                  `Entrega confirmada: ${resultData.likes_delivered} likes.`
+                );
+
+                await loadPaidOrders();
+
+              } catch (error) {
+                alert(error.message);
+                button.disabled = false;
+                button.textContent = "REPROCESSAR";
+              }
+            });
+
+            actionCell.appendChild(button);
+          } else {
+            actionCell.textContent = "-";
+          }
+
+          row.appendChild(actionCell);
+          paidList.appendChild(row);
+        });
+
+        paidFeedback.textContent =
+          `${data.orders.length} pedido(s) encontrado(s).`;
+
+      } catch (error) {
+        paidFeedback.textContent = error.message;
+      } finally {
+        paidButton.disabled = false;
       }
-
-      row.appendChild(actionCell);
-      paidList.appendChild(row);
-    });
-
-    paidFeedback.textContent =
-      `${data.orders.length} pedido(s) encontrado(s).`;
-
-  } catch (error) {
-    paidFeedback.textContent = error.message;
-  } finally {
-    paidButton.disabled = false;
-  }
-}
-
-    
-    paidButton.addEventListener("click", loadPaidOrders);
-    const dashboardCustomers = document.getElementById("dashboardCustomers");
-const dashboardApproved = document.getElementById("dashboardApproved");
-const dashboardRevenue = document.getElementById("dashboardRevenue");
-const dashboardPending = document.getElementById("dashboardPending");
-const dashboardFeedback = document.getElementById("dashboardFeedback");
-const refreshDashboardButton = document.getElementById("refreshDashboardButton");
-
-async function loadDashboard() {
-  refreshDashboardButton.disabled = true;
-  dashboardFeedback.textContent = "Carregando indicadores...";
-
-  try {
-    const response = await fetch("/api/admin/dashboard", {
-      credentials: "same-origin"
-    });
-
-    const data = await response.json();
-
-    if (!response.ok || !data.success) {
-      throw new Error("Não foi possível carregar os indicadores.");
     }
 
-    dashboardCustomers.textContent = data.customers;
-    dashboardApproved.textContent = data.approvedOrders;
-    dashboardRevenue.textContent = Number(data.revenue).toLocaleString("pt-BR", {
-      style: "currency",
-      currency: "BRL"
-    });
-    dashboardPending.textContent = data.pendingOrders;
+    paidButton.addEventListener("click", loadPaidOrders);
 
-    dashboardFeedback.textContent = "Indicadores atualizados.";
+    // INDICADORES
+    const dashboardCustomers = document.getElementById("dashboardCustomers");
+    const dashboardApproved = document.getElementById("dashboardApproved");
+    const dashboardRevenue = document.getElementById("dashboardRevenue");
+    const dashboardPending = document.getElementById("dashboardPending");
+    const dashboardFeedback = document.getElementById("dashboardFeedback");
+    const refreshDashboardButton = document.getElementById("refreshDashboardButton");
 
-  } catch (error) {
-    dashboardFeedback.textContent = error.message;
-  } finally {
-    refreshDashboardButton.disabled = false;
-  }
-}
+    async function loadDashboard() {
+      refreshDashboardButton.disabled = true;
+      dashboardFeedback.textContent = "Carregando indicadores...";
 
-refreshDashboardButton.addEventListener("click", loadDashboard);
+      try {
+        const response = await fetch("/api/admin/dashboard", {
+          credentials: "same-origin"
+        });
 
-loadDashboard();
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error("Não foi possível carregar os indicadores.");
+        }
+
+        dashboardCustomers.textContent = data.customers;
+        dashboardApproved.textContent = data.approvedOrders;
+
+        dashboardRevenue.textContent = Number(data.revenue).toLocaleString(
+          "pt-BR",
+          {
+            style: "currency",
+            currency: "BRL"
+          }
+        );
+
+        dashboardPending.textContent = data.pendingOrders;
+        dashboardFeedback.textContent = "Indicadores atualizados.";
+
+      } catch (error) {
+        dashboardFeedback.textContent = error.message;
+      } finally {
+        refreshDashboardButton.disabled = false;
+      }
+    }
+
+    refreshDashboardButton.addEventListener("click", loadDashboard);
+
+    loadDashboard();
     loadPaidOrders();
- const checkPlayerButton = document.getElementById("checkPlayerButton");
-const checkPlayerUID = document.getElementById("checkPlayerUID");
-const checkPlayerResult = document.getElementById("checkPlayerResult");
 
-checkPlayerButton.addEventListener("click", async () => {
-  const uid = checkPlayerUID.value.trim();
+    // CONSULTAR JOGADOR
+    const checkPlayerButton = document.getElementById("checkPlayerButton");
+    const checkPlayerUID = document.getElementById("checkPlayerUID");
+    const checkPlayerResult = document.getElementById("checkPlayerResult");
 
-  if (!/^\d{5,15}$/.test(uid)) {
-    checkPlayerResult.textContent = "Digite um UID válido.";
-    return;
-  }
+    checkPlayerButton.addEventListener("click", async () => {
+      const uid = checkPlayerUID.value.trim();
 
-  checkPlayerButton.disabled = true;
-  checkPlayerResult.textContent = "Consultando jogador...";
+      if (!/^\d{5,15}$/.test(uid)) {
+        checkPlayerResult.textContent = "Digite um UID válido.";
+        return;
+      }
 
-  try {
-    const response = await fetch("/api/admin/check-player", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ uid })
+      checkPlayerButton.disabled = true;
+      checkPlayerResult.textContent = "Consultando jogador...";
+
+      try {
+        const response = await fetch("/api/admin/check-player", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ uid })
+        });
+
+        const data = await response.json();
+
+        checkPlayerResult.textContent =
+          JSON.stringify(data, null, 2);
+
+      } catch (error) {
+        checkPlayerResult.textContent =
+          "Erro na consulta: " + error.message;
+      } finally {
+        checkPlayerButton.disabled = false;
+      }
     });
-
-    const data = await response.json();
-
-    checkPlayerResult.textContent =
-      JSON.stringify(data, null, 2);
-
-  } catch (error) {
-    checkPlayerResult.textContent = "Erro na consulta: " + error.message;
-  } finally {
-    checkPlayerButton.disabled = false;
-  }
-});
   </script>
 </body>
 </html>
