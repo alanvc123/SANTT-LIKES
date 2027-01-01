@@ -1339,6 +1339,51 @@ app.post("/api/admin/check-player", adminAuth, async (req, res) => {
     });
   }
 });
+app.post("/api/visitors", async (req, res) => {
+  try {
+    const { visitor_id, full_name } = req.body || {};
+
+    if (
+      typeof visitor_id !== "string" ||
+      !/^[a-f0-9-]{36}$/i.test(visitor_id) ||
+      typeof full_name !== "string" ||
+      full_name.trim().length < 3 ||
+      full_name.trim().length > 100
+    ) {
+      return res.status(400).json({ success: false });
+    }
+
+    const { error } = await supabaseAuth
+      .from("site_visitors")
+      .insert({
+        visitor_id,
+        full_name: full_name.trim()
+      });
+
+    if (error && error.code !== "23505") {
+      console.error("Erro ao registrar visitante:", error);
+      return res.status(500).json({ success: false });
+    }
+
+    return res.json({ success: true });
+  } catch (error) {
+    console.error("Erro ao registrar visitante:", error);
+    return res.status(500).json({ success: false });
+  }
+});
+
+app.get("/api/admin/visitors", adminAuth, async (req, res) => {
+  const { data, error } = await supabaseAuth
+    .from("site_visitors")
+    .select("full_name, created_at")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    return res.status(500).json({ error: "Erro ao consultar visitantes." });
+  }
+
+  res.json(data);
+});
 app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
