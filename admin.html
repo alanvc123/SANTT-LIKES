@@ -22,6 +22,33 @@
     .admin-table th { color: #20e58a; }
     .status { color: #f5c66c; }
     .table-wrap { overflow-x: auto; }
+        .admin-dashboard {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .dashboard-card {
+      background: #111a2b;
+      border: 1px solid #24334a;
+      border-radius: 14px;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .dashboard-card span {
+      color: #9ba9bd;
+      font-size: 11px;
+      font-weight: bold;
+    }
+
+    .dashboard-card strong {
+      color: #20e58a;
+      font-size: 25px;
+    }
   </style>
 </head>
 <body>
@@ -38,7 +65,35 @@
       <h1>PAINEL <span>ADMIN</span></h1>
       <p>Gerenciamento da plataforma SANTT’S LIKES.</p>
     </section>
+        <section class="history">
+      <h2>Resumo da loja</h2>
+      <p>Indicadores gerais da SANTT'S LIKES.</p>
 
+      <div class="admin-dashboard">
+        <div class="dashboard-card">
+          <span>CLIENTES CADASTRADOS</span>
+          <strong id="dashboardCustomers">—</strong>
+        </div>
+
+        <div class="dashboard-card">
+          <span>PEDIDOS APROVADOS</span>
+          <strong id="dashboardApproved">—</strong>
+        </div>
+
+        <div class="dashboard-card">
+          <span>FATURAMENTO</span>
+          <strong id="dashboardRevenue">—</strong>
+        </div>
+
+        <div class="dashboard-card">
+          <span>PAGAMENTOS PENDENTES</span>
+          <strong id="dashboardPending">—</strong>
+        </div>
+      </div>
+
+      <button id="refreshDashboardButton">ATUALIZAR INDICADORES</button>
+      <p id="dashboardFeedback">Carregando indicadores...</p>
+    </section>
     <section class="history">
       <h2>Solicitações grátis</h2>
       <p>Últimas 100 solicitações registradas.</p>
@@ -196,7 +251,48 @@ async function loadPaidOrders() {
 
     
     paidButton.addEventListener("click", loadPaidOrders);
-    
+    const dashboardCustomers = document.getElementById("dashboardCustomers");
+const dashboardApproved = document.getElementById("dashboardApproved");
+const dashboardRevenue = document.getElementById("dashboardRevenue");
+const dashboardPending = document.getElementById("dashboardPending");
+const dashboardFeedback = document.getElementById("dashboardFeedback");
+const refreshDashboardButton = document.getElementById("refreshDashboardButton");
+
+async function loadDashboard() {
+  refreshDashboardButton.disabled = true;
+  dashboardFeedback.textContent = "Carregando indicadores...";
+
+  try {
+    const response = await fetch("/api/admin/dashboard", {
+      credentials: "same-origin"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error("Não foi possível carregar os indicadores.");
+    }
+
+    dashboardCustomers.textContent = data.customers;
+    dashboardApproved.textContent = data.approvedOrders;
+    dashboardRevenue.textContent = Number(data.revenue).toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL"
+    });
+    dashboardPending.textContent = data.pendingOrders;
+
+    dashboardFeedback.textContent = "Indicadores atualizados.";
+
+  } catch (error) {
+    dashboardFeedback.textContent = error.message;
+  } finally {
+    refreshDashboardButton.disabled = false;
+  }
+}
+
+refreshDashboardButton.addEventListener("click", loadDashboard);
+
+loadDashboard();
     loadPaidOrders();
   </script>
 </body>
