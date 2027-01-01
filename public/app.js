@@ -139,11 +139,11 @@ form.addEventListener("submit", async function (event) {
   }
 });
 const packageDetails = {
-  start: { name: "START", likes: "100 likes", price: "R$ 2,00" },
-  bronze: { name: "BRONZE", likes: "250 likes", price: "R$ 4,00" },
-  prata: { name: "PRATA", likes: "500 likes", price: "R$ 7,00" },
-  ouro: { name: "OURO", likes: "1.000 likes", price: "R$ 12,00" },
-  diamante: { name: "DIAMANTE", likes: "2.000 likes", price: "R$ 20,00" }
+  prata: { name: "PRATA", likes: "500 likes", price: "R$ 8,00" },
+  ouro: { name: "OURO", likes: "1.000 likes", price: "R$ 15,00" },
+  diamante: { name: "DIAMANTE", likes: "2.000 likes", price: "R$ 20,00" },
+  quatrok: { name: "4K", likes: "4.000 likes", price: "R$ 30,00" },
+  cincok: { name: "5K", likes: "5.000 likes", price: "R$ 40,00" }
 };
 
 document.getElementById("paidPackages").addEventListener("click", (event) => {
@@ -305,12 +305,12 @@ async function loadPurchaseHistory() {
   };
 
   const packageLikes = {
-    START: "100 likes",
-    BRONZE: "250 likes",
-    PRATA: "500 likes",
-    OURO: "1.000 likes",
-    DIAMANTE: "2.000 likes"
-  };
+  PRATA: "500 likes",
+  OURO: "1.000 likes",
+  DIAMANTE: "2.000 likes",
+  "4K": "4.000 likes",
+  "5K": "5.000 likes"
+};
 
   data.forEach(order => {
     const status = String(order.payment_status || "").toLowerCase();
