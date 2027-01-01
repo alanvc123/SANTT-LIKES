@@ -1,3 +1,4 @@
+
 {
   "name": "santts-likes",
   "version": "1.0.0",
@@ -13,6 +14,7 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "helmet": "^8.0.0",
-    "@supabase/supabase-js": "^2.57.0"
+    "@supabase/supabase-js": "^2.57.0",
+    "discord.js": "^14.19.3"
   }
 }
