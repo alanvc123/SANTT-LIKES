@@ -219,27 +219,32 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
 document.getElementById("loginForm").style.display = "none";
 document.getElementById("registerForm").style.display = "none";
 });
+
 // HISTÓRICO DE COMPRAS
 async function loadPurchaseHistory() {
   const feedback = document.getElementById("historyFeedback");
   const list = document.getElementById("historyList");
 
   const { data: sessionData } = await supabaseClient.auth.getSession();
+  const session = sessionData.session;
 
-  if (!sessionData.session) {
+  list.replaceChildren();
+
+  if (!session) {
     feedback.textContent = "Entre na sua conta para visualizar seus pedidos.";
     return;
   }
 
   feedback.textContent = "Carregando suas compras...";
-  list.replaceChildren();
 
   const { data, error } = await supabaseClient
     .from("paid_orders")
     .select("id, player_id, package_name, amount, payment_status, payment_id")
+    .eq("user_id", session.user.id)
     .order("id", { ascending: false });
 
   if (error) {
+    console.error("Erro ao carregar histórico:", error);
     feedback.textContent = "Não foi possível carregar suas compras.";
     return;
   }
@@ -251,14 +256,63 @@ async function loadPurchaseHistory() {
 
   feedback.textContent = "Suas compras:";
 
-  data.forEach(order => {
-    const item = document.createElement("div");
-    item.textContent =
-      `Pedido #${order.id} | ID: ${order.player_id} | ` +
-      `${order.package_name} | R$ ${order.amount} | ` +
-      `Status: ${order.payment_status}`;
+  const statusInfo = {
+    pending: ["Aguardando pagamento", "pending"],
+    approved: ["Pagamento aprovado", "approved"],
+    paid: ["Pagamento aprovado", "approved"],
+    processing: ["Processando pedido", "processing"],
+    completed: ["Pedido concluído", "completed"],
+    rejected: ["Pagamento recusado", "failed"],
+    cancelled: ["Pedido cancelado", "failed"],
+    failed: ["Pedido com problema", "failed"]
+  };
 
-    list.appendChild(item);
+  const packageLikes = {
+    START: "100 likes",
+    BRONZE: "250 likes",
+    PRATA: "500 likes",
+    OURO: "1.000 likes",
+    DIAMANTE: "2.000 likes"
+  };
+
+  data.forEach(order => {
+    const status = String(order.payment_status || "").toLowerCase();
+    const info = statusInfo[status] || ["Status: " + status, "pending"];
+
+    const card = document.createElement("article");
+    card.className = "order-card";
+
+    const heading = document.createElement("div");
+    heading.className = "order-card-heading";
+
+    const title = document.createElement("h3");
+    title.textContent = "PEDIDO #" + order.id;
+
+    const badge = document.createElement("span");
+    badge.className = "order-status " + info[1];
+    badge.textContent = info[0];
+
+    heading.append(title, badge);
+
+    const packageName = String(order.package_name || "").toUpperCase();
+
+    const details = document.createElement("p");
+    details.textContent =
+      "Pacote: " + packageName + " • " +
+      (packageLikes[packageName] || "Quantidade não informada");
+
+    const player = document.createElement("p");
+    player.textContent = "ID do jogador: " + order.player_id;
+
+    const amount = document.createElement("strong");
+    amount.className = "order-amount";
+    amount.textContent = Number(order.amount).toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL"
+    });
+
+    card.append(heading, details, player, amount);
+    list.appendChild(card);
   });
 }
 
@@ -271,6 +325,7 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
 
 // CARREGAR HISTÓRICO AO ABRIR O SITE
 loadPurchaseHistory();
+
 const menuToggle = document.getElementById("menuToggle");
 const sideMenu = document.getElementById("sideMenu");
 
