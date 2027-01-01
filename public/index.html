@@ -1,21 +1,219 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#080d18">
+  <meta name="description" content="SANTT IMPORTS - Loja online com serviços e novidades.">
   <title>SANTT IMPORTS</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 
- <header class="topbar">
+<header class="topbar">
   <a href="/" class="logo">SANTT <span>IMPORTS</span></a>
   <span class="online">● SISTEMA ONLINE</span>
 </header>
 
 <main>
-    <nav class="bottom-nav">
+
+  <!-- INÍCIO -->
+  <div id="homePage" class="page">
+    <section class="hero">
+      <span class="tag">SANTT IMPORTS • LOJA ONLINE</span>
+      <h1>SANTT <span>IMPORTS</span></h1>
+      <p>Qualidade, confiança e estilo em um só lugar.</p>
+    </section>
+
+    <section class="services">
+      <article class="service-card free">
+        <span class="tag">GRATUITO</span>
+        <h2>Likes Grátis</h2>
+        <div class="quantity">200 <small>LIKES</small></div>
+        <p>Limite de uma solicitação a cada 24 horas por jogador.</p>
+        <button type="button" id="freeButton">SOLICITAR GRÁTIS</button>
+      </article>
+
+      <article class="service-card premium">
+        <span class="tag">PREMIUM</span>
+        <h2>Likes Pagos</h2>
+        <div class="quantity">VIP <small>LIKES</small></div>
+        <p>Pacotes especiais com pagamento por Pix ou cartão.</p>
+        <button type="button" id="paidButton">VER PACOTES</button>
+      </article>
+    </section>
+
+    <!-- PACOTES -->
+    <section id="paidPackages" class="packages" hidden>
+      <h2>ESCOLHA SEU PACOTE</h2>
+
+      <div class="package-card">
+        <h3>START</h3>
+        <p>100 likes</p>
+        <strong>R$ 2,00</strong>
+        <button type="button" data-package="start">COMPRAR</button>
+      </div>
+
+      <div class="package-card">
+        <h3>BRONZE</h3>
+        <p>250 likes</p>
+        <strong>R$ 4,00</strong>
+        <button type="button" data-package="bronze">COMPRAR</button>
+      </div>
+
+      <div class="package-card">
+        <h3>PRATA</h3>
+        <p>500 likes</p>
+        <strong>R$ 7,00</strong>
+        <button type="button" data-package="prata">COMPRAR</button>
+      </div>
+
+      <div class="package-card">
+        <h3>OURO</h3>
+        <p>1.000 likes</p>
+        <strong>R$ 12,00</strong>
+        <button type="button" data-package="ouro">COMPRAR</button>
+      </div>
+
+      <div class="package-card">
+        <h3>DIAMANTE</h3>
+        <p>2.000 likes</p>
+        <strong>R$ 20,00</strong>
+        <button type="button" data-package="diamante">COMPRAR</button>
+      </div>
+    </section>
+
+    <!-- SOLICITAÇÃO -->
+    <section class="request-panel" id="requestPanel" hidden>
+      <h2 id="panelTitle">Solicitar likes</h2>
+      <p id="panelDescription"></p>
+
+      <form id="requestForm">
+        <label for="playerId">ID do jogador</label>
+        <input
+          id="playerId"
+          type="text"
+          inputmode="numeric"
+          placeholder="Digite seu ID do Free Fire"
+          required
+        >
+
+        <div id="emailField" hidden>
+          <label for="buyerEmail">E-mail para o pagamento</label>
+          <input
+            id="buyerEmail"
+            type="email"
+            placeholder="Digite seu e-mail"
+          >
+        </div>
+
+        <button type="submit" id="submitButton">CONTINUAR</button>
+      </form>
+
+      <p id="feedback" role="status"></p>
+    </section>
+  </div>
+
+  <!-- CONTA -->
+  <div id="accountPage" class="page" hidden>
+    <section class="request-panel" id="accountPanel">
+      <h2>MINHA CONTA</h2>
+      <p>Gerencie sua conta da SANTT IMPORTS.</p>
+
+      <div id="loggedInPanel" hidden>
+        <h3>VOCÊ ESTÁ CONECTADO!</h3>
+        <p>Conta:</p>
+        <strong id="accountEmail"></strong>
+        <button type="button" id="logoutButton">SAIR DA CONTA</button>
+      </div>
+
+      <form id="registerForm">
+        <h3>Criar conta</h3>
+
+        <label for="registerName">Nome</label>
+        <input id="registerName" type="text" placeholder="Seu nome" required>
+
+        <label for="registerEmail">E-mail</label>
+        <input id="registerEmail" type="email" placeholder="Seu e-mail" required>
+
+        <label for="registerPassword">Senha</label>
+        <input id="registerPassword" type="password" minlength="6" placeholder="Mínimo de 6 caracteres" required>
+
+        <button type="submit">CRIAR CONTA</button>
+      </form>
+
+      <form id="loginForm">
+        <h3>Já tenho conta</h3>
+
+        <label for="loginEmail">E-mail</label>
+        <input id="loginEmail" type="email" placeholder="Seu e-mail" required>
+
+        <label for="loginPassword">Senha</label>
+        <input id="loginPassword" type="password" placeholder="Sua senha" required>
+
+        <button type="submit">ENTRAR</button>
+      </form>
+
+      <p id="accountFeedback" role="status"></p>
+    </section>
+  </div>
+
+  <!-- PEDIDOS -->
+  <div id="historyPage" class="page" hidden>
+    <section class="history">
+      <h2>MEUS PEDIDOS</h2>
+      <p id="historyFeedback">Entre na sua conta para visualizar seus pedidos.</p>
+      <div id="historyList"></div>
+    </section>
+  </div>
+
+  <!-- COMO FUNCIONA -->
+  <div id="howPage" class="page" hidden>
+    <section class="history" id="howItWorks">
+      <h2>COMO FUNCIONA?</h2>
+      <p>Escolha uma modalidade, informe seu ID e acompanhe o status do pedido.</p>
+      <p class="notice">Os envios reais serão ativados após a integração e validação do fornecedor de likes.</p>
+    </section>
+  </div>
+
+  <!-- SUPORTE -->
+  <div id="supportPage" class="page" hidden>
+    <section class="history">
+      <h2>SUPORTE</h2>
+      <p>Precisa de ajuda com seu pedido?</p>
+      <a href="https://discord.gg/zgC7fksK7" target="_blank" rel="noopener noreferrer">
+        FALAR COM O SUPORTE NO DISCORD
+      </a>
+    </section>
+  </div>
+
+  <!-- SOBRE -->
+  <div id="aboutPage" class="page" hidden>
+    <section class="history">
+      <h2>SOBRE A LOJA</h2>
+      <strong>SANTT IMPORTS</strong>
+      <p>Uma marca independente, com foco em qualidade, confiança e inovação.</p>
+      <small>Plataforma independente. Não somos afiliados à Garena.</small>
+    </section>
+  </div>
+
+  <!-- CONFIGURAÇÕES -->
+  <div id="settingsPage" class="page" hidden>
+    <section class="history">
+      <h2>CONFIGURAÇÕES</h2>
+      <p>Informações e ajuda da SANTT IMPORTS.</p>
+
+      <button type="button" data-page="howPage">COMO FUNCIONA</button>
+      <button type="button" data-page="supportPage">SUPORTE</button>
+      <button type="button" data-page="aboutPage">SOBRE A LOJA</button>
+    </section>
+  </div>
+
+</main>
+
+<!-- NAVEGAÇÃO INFERIOR -->
+<nav class="bottom-nav">
   <button type="button" class="nav-item active" data-page="homePage">
     <span>⌂</span>
     <small>Início</small>
@@ -36,208 +234,9 @@
     <small>Configurações</small>
   </button>
 </nav>
-    <div id="accountPage" class="page" hidden>
-  <section class="request-panel" id="accountPanel">
-    <h2>MINHA CONTA</h2>
-    <p>Gerencie sua conta da SANTT’S LIKES.</p>
 
-    <div id="loggedInPanel" hidden>
-      <h3>VOCÊ ESTÁ CONECTADO!</h3>
-      <p>Conta:</p>
-      <strong id="accountEmail"></strong>
-
-      <button type="button" id="logoutButton">
-        SAIR DA CONTA
-      </button>
-    </div>
-
-    <form id="registerForm">
-      <h3>Criar conta</h3>
-      <label for="registerName">Nome</label>
-      <input id="registerName" type="text" placeholder="Seu nome" required>
-
-      <label for="registerEmail">E-mail</label>
-      <input id="registerEmail" type="email" placeholder="Seu e-mail" required>
-
-      <label for="registerPassword">Senha</label>
-      <input id="registerPassword" type="password" minlength="6" placeholder="Mínimo de 6 caracteres" required>
-
-      <button type="submit">CRIAR CONTA</button>
-    </form>
-
-    <form id="loginForm">
-      <h3>Já tenho conta</h3>
-      <label for="loginEmail">E-mail</label>
-      <input id="loginEmail" type="email" placeholder="Seu e-mail" required>
-
-      <label for="loginPassword">Senha</label>
-      <input id="loginPassword" type="password" placeholder="Sua senha" required>
-
-      <button type="submit">ENTRAR</button>
-    </form>
-
-    <p id="accountFeedback" role="status"></p>
-  </section>
-</div>
-    <div id="homePage" class="page">
-<section class="hero">
-      <span class="tag">FREE FIRE • CENTRAL DE LIKES</span>
-      <h1>SEUS LIKES,<br><span>EM OUTRO NÍVEL.</span></h1>
-      <p>Escolha seu serviço e acompanhe suas solicitações.</p>
-    </section>
-
-    <section class="services">
-      <article class="service-card free">
-        <span class="tag">GRATUITO</span>
-        <h2>Likes Grátis</h2>
-        <div class="quantity">200 <small>LIKES</small></div>
-        <p>Limite de uma solicitação a cada 24 horas por jogador.</p>
-        <button id="freeButton">SOLICITAR GRÁTIS</button>
-      </article>
-
-      <article class="service-card premium">
-        <span class="tag">PREMIUM</span>
-        <h2>Likes Pagos</h2>
-        <div class="quantity">VIP <small>LIKES</small></div>
-        <p>Pacotes especiais com pagamento por Pix ou cartão.</p>
-        <button id="paidButton">VER PACOTES</button>
-      </article>
-    </section>
-     <section id="paidPackages" class="packages" hidden>
-  <h2>ESCOLHA SEU PACOTE</h2>
-
-  <div class="package-card">
-    <h3>START</h3>
-    <p>100 likes</p>
-    <strong>R$ 2,00</strong>
-    <button data-package="start">COMPRAR</button>
-  </div>
-
-  <div class="package-card">
-    <h3>BRONZE</h3>
-    <p>250 likes</p>
-    <strong>R$ 4,00</strong>
-    <button data-package="bronze">COMPRAR</button>
-  </div>
-
-  <div class="package-card">
-    <h3>PRATA</h3>
-    <p>500 likes</p>
-    <strong>R$ 7,00</strong>
-    <button data-package="prata">COMPRAR</button>
-  </div>
-
-  <div class="package-card">
-    <h3>OURO</h3>
-    <p>1.000 likes</p>
-    <strong>R$ 12,00</strong>
-    <button data-package="ouro">COMPRAR</button>
-  </div>
-
-  <div class="package-card">
-    <h3>DIAMANTE</h3>
-    <p>2.000 likes</p>
-    <strong>R$ 20,00</strong>
-    <button data-package="diamante">COMPRAR</button>
-  </div>
-</section>
-    <section class="request-panel" id="requestPanel" hidden>
-      <h2 id="panelTitle">Solicitar likes</h2>
-      <p id="panelDescription"></p>
-
-      <form id="requestForm">
-  <label for="playerId">ID do jogador</label>
-  <input
-    id="playerId"
-    type="text"
-    inputmode="numeric"
-    placeholder="Digite seu ID do Free Fire"
-    required
-  >
-
-  <div id="emailField" hidden>
-    <label for="buyerEmail">E-mail para o pagamento</label>
-    <input
-      id="buyerEmail"
-      type="email"
-      placeholder="Digite seu e-mail"
-    >
-  </div>
-        <button type="submit" id="submitButton">CONTINUAR</button>
-      </form>
-
-      <p id="feedback" role="status"></p>
-    </section>
-    </div>
-  <div id="historyPage" class="page" hidden>
-  <section class="history">
-    <h2>HISTÓRICO DE COMPRAS</h2>
-    <p id="historyFeedback">Entre na sua conta para visualizar seus pedidos.</p>
-    <div id="historyList"></div>
-  </section>
-</div>
-    <div id="howPage" class="page" hidden>
-<section class="history" id="howItWorks">
-      <h2>Como funciona?</h2>
-      <p>Escolha uma modalidade, informe seu ID e acompanhe o status do pedido.</p>
-      <p class="notice">Os envios reais serão ativados após a integração e validação do fornecedor de likes.</p>
-        </section>
-    </div>
-
-    <div id="supportPage" class="page" hidden>
-      <section class="history">
-        <h2>SUPORTE</h2>
-        <p>Precisa de ajuda com seu pedido?</p>
-        <a href="https://discord.gg/zgC7fksK7" target="_blank" rel="noopener noreferrer">
-          FALAR COM O SUPORTE NO DISCORD
-        </a>
-      </section>
-    </div>
-
-        <div id="aboutPage" class="page" hidden>
-      <section class="history">
-        <h2>SOBRE A LOJA</h2>
-        <strong>SANTT’S LIKES</strong>
-        <p>Plataforma independente para a comunidade Free Fire.</p>
-        <small>Não somos afiliados à Garena.</small>
-      </section>
-    </div>
-
-    <div id="settingsPage" class="page" hidden>
-      <section class="history">
-        <h2>CONFIGURAÇÕES</h2>
-        <p>Informações e ajuda da SANTT’S LIKES.</p>
-
-        <button type="button" data-page="howPage">COMO FUNCIONA</button>
-        <button type="button" data-page="supportPage">SUPORTE</button>
-        <button type="button" data-page="aboutPage">SOBRE A LOJA</button>
-      </section>
-    </div>
-    </main>
-
-  <nav class="bottom-nav">
-    <button type="button" class="nav-item active" data-page="homePage">
-      <span>⌂</span>
-      <small>Início</small>
-    </button>
-
-    <button type="button" class="nav-item" data-page="accountPage">
-      <span>♙</span>
-      <small>Conta</small>
-    </button>
-
-    <button type="button" class="nav-item" data-page="historyPage">
-      <span>▤</span>
-      <small>Pedidos</small>
-    </button>
-
-    <button type="button" class="nav-item" data-page="settingsPage">
-      <span>⚙</span>
-      <small>Configurações</small>
-    </button>
-  </nav>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/app.js"></script>
+
 </body>
 </html>
