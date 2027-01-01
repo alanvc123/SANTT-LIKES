@@ -87,9 +87,21 @@
   left: 0;
   width: 100%;
   z-index: 1000;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: space-around;
+  align-items: center;
+  box-sizing: border-box;
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+#adminNavigation .nav-item {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  padding-left: 2px;
+  padding-right: 2px;
+}
     .admin-page {
       scroll-margin-top: 15px;
     }
