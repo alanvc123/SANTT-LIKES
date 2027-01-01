@@ -1285,6 +1285,60 @@ app.post("/api/admin/test-likes", adminAuth, async (req, res) => {
     });
   }
 });
+app.post("/api/admin/check-player", adminAuth, async (req, res) => {
+  const uid = String(req.body.uid || "").trim();
+
+  if (!/^\d{5,15}$/.test(uid)) {
+    return res.status(400).json({
+      success: false,
+      message: "UID inválido."
+    });
+  }
+
+  if (!process.env.FREEFIRE_API_KEY) {
+    return res.status(503).json({
+      success: false,
+      message: "API não configurada."
+    });
+  }
+
+  try {
+    const params = new URLSearchParams({
+      region: "br",
+      uid
+    });
+
+    const response = await fetch(
+      `https://developers.freefirecommunity.com/api/v1/info?${params}`,
+      {
+        method: "GET",
+        headers: {
+          "x-api-key": process.env.FREEFIRE_API_KEY,
+          "User-Agent": "SANTTSLikes/1.0"
+        },
+        signal: AbortSignal.timeout(30000)
+      }
+    );
+
+    const responseText = await response.text();
+
+    console.log("CONSULTA INFO FREE FIRE:", response.status, responseText);
+
+    return res.status(200).json({
+      success: response.ok,
+      http_status: response.status,
+      response: responseText
+    });
+
+  } catch (error) {
+    console.error("Erro na consulta INFO:", error.message);
+
+    return res.status(502).json({
+      success: false,
+      message: "Não foi possível consultar o jogador."
+    });
+  }
+});
 app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
