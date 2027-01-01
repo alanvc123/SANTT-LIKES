@@ -166,6 +166,27 @@ document.getElementById("paidPackages").addEventListener("click", (event) => {
   submitButton.textContent = "CONTINUAR";
   panel.scrollIntoView({ behavior: "smooth", block: "start" });
 });
+
+// ATUALIZAR TELA DA CONTA
+function updateAccountUI(session) {
+  const loggedIn = document.getElementById("loggedInPanel");
+  const accountEmail = document.getElementById("accountEmail");
+  const registerForm = document.getElementById("registerForm");
+  const loginForm = document.getElementById("loginForm");
+
+  if (session) {
+    loggedIn.hidden = false;
+    accountEmail.textContent = session.user.email || "";
+    registerForm.hidden = true;
+    loginForm.hidden = true;
+  } else {
+    loggedIn.hidden = true;
+    accountEmail.textContent = "";
+    registerForm.hidden = false;
+    loginForm.hidden = false;
+  }
+}
+
 // CADASTRO DE CLIENTES
 document.getElementById("registerForm").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -190,6 +211,8 @@ document.getElementById("registerForm").addEventListener("submit", async (event)
     return;
   }
 
+  updateAccountUI(data.session);
+
   message.textContent = data.session
     ? "Conta criada com sucesso! Você já está conectado."
     : "Conta criada! Confira seu e-mail para confirmar o cadastro.";
@@ -205,7 +228,7 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
 
   message.textContent = "Entrando...";
 
-  const { error } = await supabaseClient.auth.signInWithPassword({
+  const { data, error } = await supabaseClient.auth.signInWithPassword({
     email,
     password
   });
@@ -215,11 +238,25 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
     return;
   }
 
+  updateAccountUI(data.session);
   message.textContent = "Login realizado! Você está conectado.";
-document.getElementById("loginForm").style.display = "none";
-document.getElementById("registerForm").style.display = "none";
 });
 
+// SAIR DA CONTA
+document.getElementById("logoutButton").addEventListener("click", async () => {
+  const message = document.getElementById("accountFeedback");
+  message.textContent = "Saindo da conta...";
+
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    message.textContent = "Não foi possível sair da conta.";
+    return;
+  }
+
+  updateAccountUI(null);
+  message.textContent = "Você saiu da sua conta.";
+});
 // HISTÓRICO DE COMPRAS
 async function loadPurchaseHistory() {
   const feedback = document.getElementById("historyFeedback");
@@ -316,11 +353,23 @@ async function loadPurchaseHistory() {
   });
 }
 
-// ATUALIZAR HISTÓRICO AO ENTRAR
+// RESTAURAR CONTA E ATUALIZAR HISTÓRICO
 supabaseClient.auth.onAuthStateChange((event, session) => {
-  if (session) {
-    setTimeout(loadPurchaseHistory, 0);
+  updateAccountUI(session);
+
+  setTimeout(() => {
+    loadPurchaseHistory();
+  }, 0);
+});
+
+// VERIFICAR SESSÃO AO ABRIR O SITE
+supabaseClient.auth.getSession().then(({ data, error }) => {
+  if (error) {
+    console.error("Erro ao verificar sessão:", error);
+    return;
   }
+
+  updateAccountUI(data.session);
 });
 
 // CARREGAR HISTÓRICO AO ABRIR O SITE
