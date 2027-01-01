@@ -12,20 +12,30 @@
  <header class="topbar">
   <a href="/" class="logo">SANTT’S <span>LIKES</span></a>
   <span class="online">● SISTEMA ONLINE</span>
-  
-  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Abrir menu">
-    ☰
-  </button>
 </header>
-<nav class="side-menu" id="sideMenu">
-  <a href="#" data-page="homePage">🏠 Início</a>
-  <a href="#" data-page="accountPage">👤 Minha conta</a>
-  <a href="#" data-page="historyPage">📋 Histórico de compras</a>
-  <a href="#" data-page="howPage">ℹ️ Como funciona</a>
-  <a href="#" data-page="supportPage">💬 Suporte</a>
-  <a href="#" data-page="aboutPage">🛡️ Sobre a loja</a>
+
+<main>
+    <nav class="bottom-nav">
+  <button type="button" class="nav-item active" data-page="homePage">
+    <span>⌂</span>
+    <small>Início</small>
+  </button>
+
+  <button type="button" class="nav-item" data-page="accountPage">
+    <span>♙</span>
+    <small>Conta</small>
+  </button>
+
+  <button type="button" class="nav-item" data-page="historyPage">
+    <span>▤</span>
+    <small>Pedidos</small>
+  </button>
+
+  <button type="button" class="nav-item" data-page="settingsPage">
+    <span>⚙</span>
+    <small>Configurações</small>
+  </button>
 </nav>
-  <main>
     <div id="accountPage" class="page" hidden>
 <section class="request-panel" id="accountPanel">
   <h2>MINHA CONTA</h2>
@@ -175,7 +185,7 @@
       </section>
     </div>
 
-    <div id="aboutPage" class="page" hidden>
+        <div id="aboutPage" class="page" hidden>
       <section class="history">
         <h2>SOBRE A LOJA</h2>
         <strong>SANTT’S LIKES</strong>
@@ -183,7 +193,41 @@
         <small>Não somos afiliados à Garena.</small>
       </section>
     </div>
-  </main>
+
+    <div id="settingsPage" class="page" hidden>
+      <section class="history">
+        <h2>CONFIGURAÇÕES</h2>
+        <p>Informações e ajuda da SANTT’S LIKES.</p>
+
+        <button type="button" data-page="howPage">COMO FUNCIONA</button>
+        <button type="button" data-page="supportPage">SUPORTE</button>
+        <button type="button" data-page="aboutPage">SOBRE A LOJA</button>
+      </section>
+    </div>
+    </main>
+
+  <nav class="bottom-nav">
+    <button type="button" class="nav-item active" data-page="homePage">
+      <span>⌂</span>
+      <small>Início</small>
+    </button>
+
+    <button type="button" class="nav-item" data-page="accountPage">
+      <span>♙</span>
+      <small>Conta</small>
+    </button>
+
+    <button type="button" class="nav-item" data-page="historyPage">
+      <span>▤</span>
+      <small>Pedidos</small>
+    </button>
+
+    <button type="button" class="nav-item" data-page="settingsPage">
+      <span>⚙</span>
+      <small>Configurações</small>
+    </button>
+  </nav>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/app.js"></script>
 </body>
