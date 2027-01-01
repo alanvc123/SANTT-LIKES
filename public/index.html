@@ -312,9 +312,17 @@
     <section class="history">
       <h2>SUPORTE</h2>
       <p>Precisa de ajuda com seu pedido?</p>
-      <a href="https://discord.gg/zgC7fksK7" target="_blank" rel="noopener noreferrer">
-        FALAR COM O SUPORTE NO DISCORD
-      </a>
+      <button type="button" id="discordSupportButton">
+  FALAR COM O SUPORTE NO DISCORD
+</button>
+
+<p id="discordSupportFeedback" role="status"></p>
+
+<script>
+document.getElementById("discordSupportButton").addEventListener("click", () => {
+  window.location.href = "/auth/discord";
+});
+</script>
     </section>
   </div>
 
