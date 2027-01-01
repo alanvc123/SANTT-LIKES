@@ -37,44 +37,46 @@
   </button>
 </nav>
     <div id="accountPage" class="page" hidden>
-<section class="request-panel" id="accountPanel">
-  <h2>MINHA CONTA</h2>
-  <p>Crie sua conta ou entre para acompanhar suas compras.</p>
+  <section class="request-panel" id="accountPanel">
+    <h2>MINHA CONTA</h2>
+    <p>Gerencie sua conta da SANTT’S LIKES.</p>
 
-  <form id="registerForm">
-    <h3>Criar conta</h3>
-    <label for="registerName">Nome</label>
-    <input id="registerName" type="text" placeholder="Seu nome" required>
+    <div id="loggedInPanel" hidden>
+      <h3>VOCÊ ESTÁ CONECTADO!</h3>
+      <p>Conta:</p>
+      <strong id="accountEmail"></strong>
 
-    <label for="registerEmail">E-mail</label>
-    <input id="registerEmail" type="email" placeholder="Seu e-mail" required>
+      <button type="button" id="logoutButton">
+        SAIR DA CONTA
+      </button>
+    </div>
 
-    <label for="registerPassword">Senha</label>
-    <input id="registerPassword" type="password" minlength="6" placeholder="Mínimo de 6 caracteres" required>
+    <form id="registerForm">
+      <h3>Criar conta</h3>
+      <label for="registerName">Nome</label>
+      <input id="registerName" type="text" placeholder="Seu nome" required>
 
-    <button type="submit">CRIAR CONTA</button>
-  </form>
+      <label for="registerEmail">E-mail</label>
+      <input id="registerEmail" type="email" placeholder="Seu e-mail" required>
 
-  <form id="loginForm">
-    <h3>Já tenho conta</h3>
-    <label for="loginEmail">E-mail</label>
-    <input id="loginEmail" type="email" placeholder="Seu e-mail" required>
+      <label for="registerPassword">Senha</label>
+      <input id="registerPassword" type="password" minlength="6" placeholder="Mínimo de 6 caracteres" required>
 
-    <label for="loginPassword">Senha</label>
-    <input id="loginPassword" type="password" placeholder="Sua senha" required>
+      <button type="submit">CRIAR CONTA</button>
+    </form>
 
-    <button type="submit">ENTRAR</button>
-  </form>
+    <form id="loginForm">
+      <h3>Já tenho conta</h3>
+      <label for="loginEmail">E-mail</label>
+      <input id="loginEmail" type="email" placeholder="Seu e-mail" required>
 
-  <p id="accountFeedback" role="status"></p>
+      <label for="loginPassword">Senha</label>
+      <input id="loginPassword" type="password" placeholder="Sua senha" required>
 
-</section>
-      </div>
-    <div id="historyPage" class="page" hidden>
-  <section class="history">
-    <h2>HISTÓRICO DE COMPRAS</h2>
-    <p id="historyFeedback">Entre na sua conta para visualizar seus pedidos.</p>
-    <div id="historyList"></div>
+      <button type="submit">ENTRAR</button>
+    </form>
+
+    <p id="accountFeedback" role="status"></p>
   </section>
 </div>
     <div id="homePage" class="page">
