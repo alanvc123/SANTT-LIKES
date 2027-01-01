@@ -162,3 +162,45 @@ list.appendChild(row);
 
 button.addEventListener("click", loadRequests);
 loadRequests();
+const loadVisitorsButton = document.getElementById("loadVisitors");
+const visitorsList = document.getElementById("visitorsList");
+
+async function loadVisitors() {
+  loadVisitorsButton.disabled = true;
+  visitorsList.textContent = "Carregando visitantes...";
+
+  try {
+    const response = await fetch("/api/admin/visitors", {
+      credentials: "same-origin"
+    });
+
+    if (!response.ok) {
+      throw new Error("Erro ao carregar visitantes.");
+    }
+
+    const visitors = await response.json();
+    visitorsList.replaceChildren();
+
+    if (visitors.length === 0) {
+      visitorsList.textContent = "Nenhum visitante registrado.";
+      return;
+    }
+
+    visitors.forEach(visitor => {
+      const item = document.createElement("p");
+      item.textContent =
+        visitor.full_name + " — " +
+        new Date(visitor.created_at).toLocaleString("pt-BR");
+
+      visitorsList.appendChild(item);
+    });
+
+  } catch (error) {
+    visitorsList.textContent = error.message;
+  } finally {
+    loadVisitorsButton.disabled = false;
+  }
+}
+
+loadVisitorsButton.addEventListener("click", loadVisitors);
+loadVisitors();
