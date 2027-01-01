@@ -4,6 +4,15 @@ const express = require("express");
 const helmet = require("helmet");
 const path = require("path");
 const crypto = require("crypto");
+const {
+  Client,
+  GatewayIntentBits,
+  Events,
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  EmbedBuilder
+} = require("discord.js");
 const { createClient } = require("@supabase/supabase-js");
 const supabaseAuth = createClient(
   process.env.SUPABASE_URL,
@@ -1384,6 +1393,263 @@ app.get("/api/admin/visitors", adminAuth, async (req, res) => {
 
   res.json(data);
 });
+// ===== LOGIN E SOLICITAÇÃO DE SUPORTE DISCORD =====
+
+app.get("/auth/discord", (req, res) => {
+  const state = crypto.randomBytes(32).toString("hex");
+
+  res.setHeader("Set-Cookie",
+    `discord_oauth_state=${state}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600`
+  );
+
+  const params = new URLSearchParams({
+    client_id: process.env.DISCORD_CLIENT_ID,
+    redirect_uri: process.env.DISCORD_REDIRECT_URI,
+    response_type: "code",
+    scope: "identify",
+    state
+  });
+
+  res.redirect(
+    "https://discord.com/oauth2/authorize?" + params.toString()
+  );
+});
+
+app.get("/auth/discord/callback", async (req, res) => {
+  try {
+    const cookies = (req.headers.cookie || "").split(";").map(c => c.trim());
+    const savedState = cookies.find(c =>
+      c.startsWith("discord_oauth_state=")
+    )?.split("=")[1];
+
+    res.setHeader("Set-Cookie",
+      "discord_oauth_state=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0"
+    );
+
+    const receivedState = req.query.state;
+
+    if (
+      !savedState ||
+      typeof receivedState !== "string" ||
+      savedState.length !== receivedState.length ||
+      !crypto.timingSafeEqual(
+        Buffer.from(savedState),
+        Buffer.from(receivedState)
+      )
+    ) {
+      return res.status(403).send("Autorização inválida. Tente novamente.");
+    }
+
+    if (!req.query.code || typeof req.query.code !== "string") {
+      return res.status(400).send("Autorização do Discord não concluída.");
+    }
+
+    const tokenResponse = await fetch(
+      "https://discord.com/api/oauth2/token",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: new URLSearchParams({
+          client_id: process.env.DISCORD_CLIENT_ID,
+          client_secret: process.env.DISCORD_CLIENT_SECRET,
+          grant_type: "authorization_code",
+          code: req.query.code,
+          redirect_uri: process.env.DISCORD_REDIRECT_URI
+        })
+      }
+    );
+
+    const tokenData = await tokenResponse.json();
+
+    if (!tokenResponse.ok || !tokenData.access_token) {
+      throw new Error("Não foi possível autenticar no Discord.");
+    }
+
+    const userResponse = await fetch(
+      "https://discord.com/api/users/@me",
+      {
+        headers: {
+          Authorization: `Bearer ${tokenData.access_token}`
+        }
+      }
+    );
+
+    const user = await userResponse.json();
+
+    if (!userResponse.ok || !user.id) {
+      throw new Error("Não foi possível identificar sua conta Discord.");
+    }
+
+    const guild = await discordClient.guilds.fetch(
+      process.env.DISCORD_GUILD_ID
+    );
+
+    await guild.members.fetch(user.id);
+
+    const { data: request, error } = await supabaseAuth
+      .from("discord_support_requests")
+      .insert({
+        discord_user_id: user.id,
+        discord_username: user.username,
+        status: "pending"
+      })
+      .select("id")
+      .single();
+
+    if (error) {
+      if (error.code === "23505") {
+        return res.send("💚 Você já possui uma solicitação aguardando análise.");
+      }
+      throw error;
+    }
+
+    const channel = await discordClient.channels.fetch(
+      process.env.DISCORD_REVIEW_CHANNEL_ID
+    );
+
+    if (!channel || !channel.isTextBased()) {
+      throw new Error("Canal de análise não encontrado.");
+    }
+
+    const buttons = new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setCustomId(`accept:${request.id}`)
+        .setLabel("ACEITAR")
+        .setStyle(ButtonStyle.Success),
+
+      new ButtonBuilder()
+        .setCustomId(`reject:${request.id}`)
+        .setLabel("RECUSAR")
+        .setStyle(ButtonStyle.Danger)
+    );
+
+    await channel.send({
+      content: "💚 NOVA SOLICITAÇÃO DE SUPORTE",
+      embeds: [
+        new EmbedBuilder()
+          .setColor(0x2ecc71)
+          .setTitle("Solicitação de entrada")
+          .addFields(
+            { name: "Usuário", value: user.username },
+            { name: "ID Discord", value: user.id },
+            { name: "Solicitação", value: request.id }
+          )
+          .setTimestamp()
+      ],
+      components: [buttons]
+    });
+
+    res.send(`
+      <h2>💚 SOLICITAÇÃO ENVIADA!</h2>
+      <p>Aguarde enquanto nossa equipe aceita sua entrada no suporte.</p>
+      <p>Obrigado por escolher a SANTT IMPORTS! 💚</p>
+    `);
+
+  } catch (error) {
+    console.error("Erro no suporte Discord:", error);
+    res.status(500).send(
+      "Não foi possível enviar sua solicitação. Verifique se você está no servidor SANTT IMPORTS e tente novamente."
+    );
+  }
+});
+// ===== SISTEMA DE SUPORTE DISCORD =====
+
+const discordClient = new Client({
+  intents: [GatewayIntentBits.Guilds]
+});
+
+discordClient.once(Events.ClientReady, (client) => {
+  console.log(`Discord conectado como ${client.user.tag}`);
+});
+
+discordClient.on(Events.InteractionCreate, async (interaction) => {
+  if (!interaction.isButton()) return;
+
+  const [action, requestId] = interaction.customId.split(":");
+
+  if (!["accept", "reject"].includes(action)) return;
+
+  try {
+    const guild = await discordClient.guilds.fetch(
+      process.env.DISCORD_GUILD_ID
+    );
+
+    const member = await guild.members.fetch(interaction.user.id);
+
+    const staffNames = (
+      process.env.DISCORD_STAFF_ROLE_NAMES || "SUP,DONO"
+    ).split(",").map(name => name.trim());
+
+    const allowed = member.roles.cache.some(role =>
+      staffNames.includes(role.name)
+    );
+
+    if (!allowed) {
+      return interaction.reply({
+        content: "Você não tem permissão para analisar solicitações.",
+        ephemeral: true
+      });
+    }
+
+    const status = action === "accept" ? "accepted" : "rejected";
+
+    const { data, error } = await supabaseAuth
+      .from("discord_support_requests")
+      .update({
+        status,
+        reviewed_by: interaction.user.id,
+        reviewed_at: new Date().toISOString()
+      })
+      .eq("id", requestId)
+      .eq("status", "pending")
+      .select("discord_user_id")
+      .single();
+
+    if (error || !data) {
+      return interaction.reply({
+        content: "Esta solicitação já foi analisada ou não foi encontrada.",
+        ephemeral: true
+      });
+    }
+
+    if (action === "accept") {
+      const role = guild.roles.cache.find(
+        role => role.name === process.env.DISCORD_SUPPORT_ROLE_NAME
+      );
+
+      if (!role) {
+        throw new Error("Cargo SUP não encontrado.");
+      }
+
+      const target = await guild.members.fetch(data.discord_user_id);
+      await target.roles.add(role);
+    }
+
+    await interaction.update({
+      content: action === "accept"
+        ? "💚 Solicitação aceita! Cargo SUP concedido."
+        : "❌ Solicitação recusada.",
+      components: []
+    });
+
+  } catch (error) {
+    console.error("Erro ao analisar suporte Discord:", error);
+
+    if (!interaction.replied && !interaction.deferred) {
+      await interaction.reply({
+        content: "Ocorreu um erro ao processar esta solicitação.",
+        ephemeral: true
+      });
+    }
+  }
+});
+
+if (process.env.DISCORD_BOT_TOKEN) {
+  discordClient.login(process.env.DISCORD_BOT_TOKEN)
+    .catch(error => console.error("Erro ao conectar Discord:", error));
+}
 app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
