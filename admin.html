@@ -114,7 +114,23 @@
         </table>
       </div>
     </section>
+   <section class="history">
+  <h2>Consultar jogador Free Fire</h2>
+  <p>Consulta informações do jogador sem enviar likes.</p>
 
+  <input
+    type="text"
+    id="checkPlayerUID"
+    placeholder="Digite o UID do jogador"
+    inputmode="numeric"
+  >
+
+  <button type="button" id="checkPlayerButton">
+    CONSULTAR UID
+  </button>
+
+  <pre id="checkPlayerResult"></pre>
+</section>
     <section class="history">
       <h2>Pedidos pagos</h2>
       <p>Últimos 100 pedidos realizados.</p>
@@ -294,6 +310,42 @@ refreshDashboardButton.addEventListener("click", loadDashboard);
 
 loadDashboard();
     loadPaidOrders();
+ const checkPlayerButton = document.getElementById("checkPlayerButton");
+const checkPlayerUID = document.getElementById("checkPlayerUID");
+const checkPlayerResult = document.getElementById("checkPlayerResult");
+
+checkPlayerButton.addEventListener("click", async () => {
+  const uid = checkPlayerUID.value.trim();
+
+  if (!/^\d{5,15}$/.test(uid)) {
+    checkPlayerResult.textContent = "Digite um UID válido.";
+    return;
+  }
+
+  checkPlayerButton.disabled = true;
+  checkPlayerResult.textContent = "Consultando jogador...";
+
+  try {
+    const response = await fetch("/api/admin/check-player", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ uid })
+    });
+
+    const data = await response.json();
+
+    checkPlayerResult.textContent =
+      JSON.stringify(data, null, 2);
+
+  } catch (error) {
+    checkPlayerResult.textContent = "Erro na consulta: " + error.message;
+  } finally {
+    checkPlayerButton.disabled = false;
+  }
+});
   </script>
 </body>
 </html>
