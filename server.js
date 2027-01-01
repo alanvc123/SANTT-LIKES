@@ -1557,7 +1557,10 @@ app.get("/auth/discord/callback", async (req, res) => {
 // ===== SISTEMA DE SUPORTE DISCORD =====
 
 const discordClient = new Client({
-  intents: [GatewayIntentBits.Guilds]
+  intents: [
+  GatewayIntentBits.Guilds,
+  GatewayIntentBits.GuildMembers
+]
 });
 
 discordClient.once(Events.ClientReady, (client) => {
