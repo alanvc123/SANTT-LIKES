@@ -10,7 +10,137 @@
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<style>
+  #visitorModal {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: #080b09;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
 
+  #visitorModal[hidden] {
+    display: none;
+  }
+
+  .visitor-box {
+    width: 100%;
+    max-width: 380px;
+    background: #151a17;
+    border: 1px solid #20e58a;
+    border-radius: 16px;
+    padding: 25px;
+    color: white;
+    text-align: center;
+  }
+
+  .visitor-box h2 {
+    color: #20e58a;
+  }
+
+  .visitor-box input,
+  .visitor-box button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 12px;
+    border-radius: 8px;
+    box-sizing: border-box;
+  }
+
+  .visitor-box button {
+    background: #20e58a;
+    color: #07110b;
+    border: 0;
+    font-weight: bold;
+  }
+
+  #visitorError {
+    color: #ff7777;
+    font-size: 13px;
+  }
+</style>
+
+<div id="visitorModal">
+  <form class="visitor-box" id="visitorForm">
+    <h2>Bem-vindo à SANTT IMPORTS</h2>
+    <p>Informe seu nome completo para continuar.</p>
+
+    <input
+      id="visitorName"
+      type="text"
+      placeholder="Seu nome verdadeiro e completo"
+      minlength="3"
+      maxlength="100"
+      autocomplete="name"
+      required
+    >
+
+    <button type="submit" id="visitorSubmit">
+      CONTINUAR
+    </button>
+
+    <p id="visitorError"></p>
+  </form>
+</div>
+
+<script>
+(() => {
+  const modal = document.getElementById("visitorModal");
+  const form = document.getElementById("visitorForm");
+  const input = document.getElementById("visitorName");
+  const button = document.getElementById("visitorSubmit");
+  const error = document.getElementById("visitorError");
+
+  let visitorId = localStorage.getItem("santt_visitor_id");
+
+  if (visitorId) {
+    modal.hidden = true;
+    return;
+  }
+
+  visitorId = crypto.randomUUID();
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const fullName = input.value.trim();
+
+    if (fullName.length < 3) {
+      error.textContent = "Digite seu nome completo.";
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "AGUARDE...";
+    error.textContent = "";
+
+    try {
+      const response = await fetch("/api/visitors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          visitor_id: visitorId,
+          full_name: fullName
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("Falha ao registrar.");
+      }
+
+      localStorage.setItem("santt_visitor_id", visitorId);
+      modal.hidden = true;
+    } catch {
+      error.textContent = "Não foi possível registrar. Tente novamente.";
+      button.disabled = false;
+      button.textContent = "CONTINUAR";
+    }
+  });
+})();
+</script>
 <header class="topbar">
   <a href="/" class="logo">SANTT <span>IMPORTS</span></a>
   <span class="online">● SISTEMA ONLINE</span>
