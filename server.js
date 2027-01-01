@@ -26,11 +26,11 @@ const supabaseAuth = createClient(
 );
 const MERCADOPAGO_ACCESS_TOKEN = process.env.MERCADOPAGO_ACCESS_TOKEN;
 const PAID_PACKAGES = {
-  start: { name: "START", likes: 100, amount: 2.00 },
-  bronze: { name: "BRONZE", likes: 250, amount: 4.00 },
-  prata: { name: "PRATA", likes: 500, amount: 7.00 },
-  ouro: { name: "OURO", likes: 1000, amount: 12.00 },
-  diamante: { name: "DIAMANTE", likes: 2000, amount: 20.00 }
+  prata: { name: "PRATA", likes: 500, amount: 8.00 },
+  ouro: { name: "OURO", likes: 1000, amount: 15.00 },
+  diamante: { name: "DIAMANTE", likes: 2000, amount: 20.00 },
+  quatrok: { name: "4K", likes: 4000, amount: 30.00 },
+  cincok: { name: "5K", likes: 5000, amount: 40.00 }
 };
 const app = express();
 const PORT = process.env.PORT || 3000;
