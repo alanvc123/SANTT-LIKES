@@ -380,7 +380,20 @@ app.post("/api/webhooks/mercadopago", async (req, res) => {
         }
       );
 
-      likesResult = await likesResponse.json();
+      const responseText = await likesResponse.text();
+
+console.log(
+  "RESPOSTA COMPLETA FREE FIRE:",
+  likesResponse.status,
+  `https://developers.freefirecommunity.com/api/v1/likes?${params}`,
+  responseText
+);
+
+try {
+  likesResult = JSON.parse(responseText);
+} catch {
+  likesResult = { message: responseText };
+}
 
       if (!likesResponse.ok) {
         const uncertain = [502, 503, 504].includes(
