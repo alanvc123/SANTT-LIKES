@@ -326,28 +326,30 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
 // CARREGAR HISTÓRICO AO ABRIR O SITE
 loadPurchaseHistory();
 
-const menuToggle = document.getElementById("menuToggle");
-const sideMenu = document.getElementById("sideMenu");
+// NAVEGAÇÃO INFERIOR
+const navItems = document.querySelectorAll(".bottom-nav [data-page]");
+const pageButtons = document.querySelectorAll("[data-page]");
 
-menuToggle.addEventListener("click", () => {
-  sideMenu.classList.toggle("active");
-});
+function showPage(targetPage) {
+  const target = document.getElementById(targetPage);
+  if (!target || !target.classList.contains("page")) return;
 
-sideMenu.querySelectorAll("a[data-page]").forEach(link => {
-  link.addEventListener("click", (event) => {
-    event.preventDefault();
+  document.querySelectorAll("main .page").forEach(page => {
+    page.hidden = page.id !== targetPage;
+  });
 
-    const targetPage = link.dataset.page;
+  navItems.forEach(item => {
+    const active = item.dataset.page === targetPage;
+    item.classList.toggle("active", active);
+    item.setAttribute("aria-current", active ? "page" : "false");
+  });
 
-    document.querySelectorAll("main .page").forEach(page => {
-      page.hidden = page.id !== targetPage;
-    });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
 
-    sideMenu.classList.remove("active");
-
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth"
-    });
+pageButtons.forEach(button => {
+  button.addEventListener("click", () => {
+    const targetPage = button.dataset.page;
+    if (targetPage) showPage(targetPage);
   });
 });
