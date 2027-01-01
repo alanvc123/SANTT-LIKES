@@ -179,6 +179,11 @@ app.post("/api/free-requests", async (req, res) => {
 });
 
 app.post("/api/webhooks/mercadopago", async (req, res) => {
+    console.log("WEBHOOK MERCADO PAGO RECEBIDO", {
+    dataId: req.query["data.id"],
+    action: req.body?.action,
+    requestId: req.headers["x-request-id"]
+  });
   try {
     const secret = process.env.MERCADOPAGO_WEBHOOK_SECRET;
     const signature = req.headers["x-signature"] || "";
